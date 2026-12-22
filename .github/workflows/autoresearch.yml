@@ -46,7 +46,7 @@ jobs:
         run: python autoresearch/scripts/validate_autoresearch.py
       - name: Run purge/foundation unit tests
         run: |
-          python -m pip install numpy pandas pyarrow
+          python -m pip install numpy pandas pyarrow "nautilus_trader==1.221.0"
           python -m pytest bybit_lab/tests/test_purge.py bybit_lab/tests/test_foundation.py -q
 
   walkforward:
