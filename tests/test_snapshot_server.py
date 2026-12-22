@@ -167,6 +167,46 @@ def test_endpoints_shape_with_mocked_bybit_http(monkeypatch, tmp_path):
         server.server_close()
 
 
+def test_fetch_leverages_and_tickers(monkeypatch):
+    import urllib.parse
+
+    def fake(req, timeout=12.0):
+        url = req.full_url if hasattr(req, "full_url") else str(req)
+        if "/v5/position/list" in url:
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+            sym = (qs.get("symbol") or [""])[0]
+            return {"retCode": 0, "result": {"list": [
+                {"symbol": sym, "size": "0", "leverage": "10"},
+            ]}}
+        if "/v5/market/tickers" in url:
+            rows = []
+            for sym, price in [("BNBUSDT", "600"), ("BTCUSDT", "50000"),
+                               ("ETHUSDT", "3000"), ("SOLUSDT", "100")]:
+                rows.append({
+                    "symbol": sym, "lastPrice": price, "price24hPcnt": "0.0123",
+                    "highPrice24h": "51000", "lowPrice24h": "49000",
+                    "turnover24h": "1000",
+                })
+            return {"retCode": 0, "result": {"list": rows}}
+        raise AssertionError("unexpected URL " + url)
+
+    monkeypatch.setattr(sv, "API_KEY", "k")
+    monkeypatch.setattr(sv, "API_SECRET", "s")
+    monkeypatch.setattr(sv, "urlopen_json", fake)
+    sv._LEVERAGE_CACHE.update(ts=0.0, data={}, errors={})
+    sv._TICKERS_CACHE.update(ts=0.0, body=None)
+
+    levers, errors = sv.fetch_leverages(force=True)
+    assert levers == {s: 10.0 for s in sv._LEVERAGE_SYMBOLS}
+    assert errors == {}
+
+    tickers = sv.build_tickers()
+    assert len(tickers["items"]) == 4
+    btc = next(x for x in tickers["items"] if x["instId"] == "BTCUSDT")
+    assert btc["last"] == 50000.0
+    assert btc["changePct"] == pytest.approx(1.23)
+
+
 def test_token_auth_and_read_only_methods(monkeypatch, tmp_path):
     calls = []
     monkeypatch.setattr(sv, "API_KEY", "k")

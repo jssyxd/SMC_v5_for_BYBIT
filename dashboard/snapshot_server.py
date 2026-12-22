@@ -40,11 +40,20 @@ BASE_URL = (
     os.environ.get("BYBIT_BASE_URL", "").strip()
     or ("https://api-demo.bybit.com" if DEMO else "https://api.bybit.com")
 )
+PUBLIC_BASE_URL = os.environ.get("BYBIT_PUBLIC_URL", "https://api.bybit.com").strip()
 RECV_WINDOW = "10000"
 CACHE_TTL = 2.0
+LEVERAGE_CACHE_TTL = 30.0
+TICKERS_CACHE_TTL = 5.0
 _HTTP_TIMEOUT = 12.0
+_LEVERAGE_SYMBOLS = ("BNBUSDT", "BTCUSDT", "ETHUSDT", "SOLUSDT")
+_TICKER_SYMBOLS = ("BNBUSDT", "BTCUSDT", "ETHUSDT", "SOLUSDT")
 _STATUS_LOCK = threading.Lock()
 _STATUS_CACHE = {"ts": 0.0, "body": None, "status": 200}
+_LEVERAGE_LOCK = threading.Lock()
+_LEVERAGE_CACHE = {"ts": 0.0, "data": {}, "errors": {}}
+_TICKERS_LOCK = threading.Lock()
+_TICKERS_CACHE = {"ts": 0.0, "body": None}
 
 FILLS_BY_DAY = 30
 
@@ -112,6 +121,91 @@ def signed_get(path: str, params: dict | None = None, timeout: float = _HTTP_TIM
         raise RuntimeError(f"Bybit {path} retCode={ret_code} retMsg={data.get('retMsg')}")
     result = data.get("result")
     return result if isinstance(result, dict) else {}
+
+
+def public_get(path: str, params: dict | None = None, timeout: float = _HTTP_TIMEOUT) -> dict:
+    query = urllib.parse.urlencode(sorted((params or {}).items()))
+    url = f"{PUBLIC_BASE_URL.rstrip('/')}{path}" + (f"?{query}" if query else "")
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "smc-v5-snapshot/1.0",
+        "Accept": "application/json",
+    })
+    data = urlopen_json(req, timeout=timeout)
+    ret_code = _int(data.get("retCode", -1), -1)
+    if ret_code != 0:
+        raise RuntimeError(f"Bybit {path} retCode={ret_code} retMsg={data.get('retMsg')}")
+    result = data.get("result")
+    return result if isinstance(result, dict) else {}
+
+
+def fetch_leverages(force: bool = False) -> tuple[dict, dict]:
+    """Read contract leverage settings from Bybit position/list per symbol.
+
+    Bybit returns a flat row (size=0) with the configured leverage when a
+    symbol is requested explicitly; the all-symbol query only returns open
+    positions, so each tracked symbol is queried separately.
+    """
+    now = time.time()
+    with _LEVERAGE_LOCK:
+        if not force and _LEVERAGE_CACHE["data"] and now - _LEVERAGE_CACHE["ts"] < LEVERAGE_CACHE_TTL:
+            return dict(_LEVERAGE_CACHE["data"]), dict(_LEVERAGE_CACHE["errors"])
+    data: dict = {}
+    errors: dict = {}
+    for sym in _LEVERAGE_SYMBOLS:
+        try:
+            raw = signed_get("/v5/position/list", {
+                "category": "linear", "symbol": sym, "limit": "200",
+            })
+            rows = raw.get("list") if isinstance(raw, dict) else []
+            lev = None
+            for row in rows or []:
+                if not isinstance(row, dict):
+                    continue
+                if row.get("leverage") not in (None, ""):
+                    lev = _num(row.get("leverage"))
+                    break
+            data[sym] = lev
+        except Exception as exc:  # noqa: BLE001
+            errors[sym] = f"{type(exc).__name__}: {exc}"
+            data[sym] = None
+    with _LEVERAGE_LOCK:
+        _LEVERAGE_CACHE.update(ts=time.time(), data=dict(data), errors=dict(errors))
+    return data, errors
+
+
+def build_tickers() -> dict:
+    now = time.time()
+    with _TICKERS_LOCK:
+        if _TICKERS_CACHE["body"] is not None and now - _TICKERS_CACHE["ts"] < TICKERS_CACHE_TTL:
+            return json.loads(_TICKERS_CACHE["body"].decode("utf-8"))
+    try:
+        raw = public_get("/v5/market/tickers", {"category": "linear"})
+        rows = raw.get("list") if isinstance(raw, dict) else []
+        by_sym = {str(r.get("symbol", "")).upper(): r for r in (rows or []) if isinstance(r, dict)}
+        items = []
+        for sym in _TICKER_SYMBOLS:
+            row = by_sym.get(sym)
+            if not row:
+                continue
+            items.append({
+                "instId": sym,
+                "symbol": sym,
+                "last": _num(row.get("lastPrice")),
+                "changePct": _num(row.get("price24hPcnt")) * 100.0,
+                "high24h": _num(row.get("highPrice24h")),
+                "low24h": _num(row.get("lowPrice24h")),
+                "turnover24h": _num(row.get("turnover24h")),
+            })
+        payload = {"ts": now_iso(), "source": "bybit_v5_public_tickers", "items": items, "errors": {}}
+        code = 200
+    except Exception as exc:  # noqa: BLE001
+        payload = {"ts": now_iso(), "source": "bybit_v5_public_tickers", "items": [],
+                   "errors": {"tickers": f"{type(exc).__name__}: {exc}"}}
+        code = 200
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    with _TICKERS_LOCK:
+        _TICKERS_CACHE.update(ts=time.time(), body=body)
+    return payload
 
 
 # ---------------------------------------------------------------------------
@@ -259,9 +353,12 @@ def build_status() -> dict:
                                  errors, "orders")
     fills_raw = _fetch_optional("/v5/execution/list",
                                 {"category": "linear", "limit": "50"}, errors, "fills")
-
-    if len(errors) == 4:
-        raise RuntimeError("; ".join(f"{k}: {v}" for k, v in errors.items()))
+    core_errors = [errors.get(k) for k in ("wallet", "positions", "orders", "fills")]
+    if all(core_errors):
+        raise RuntimeError("; ".join(f"{k}: {errors.get(k)}" for k in ("wallet", "positions", "orders", "fills")))
+    leverages, lev_errors = fetch_leverages()
+    for sym, err in (lev_errors or {}).items():
+        errors[f"leverage_{sym}"] = err
     wallet = parse_wallet(wallet_raw)
     positions = [parse_position(r) for r in (positions_raw.get("list") or []) if isinstance(r, dict)]
     positions = [p for p in positions if p["size"] > 1e-12 or p["side"] not in ("", "None")]
@@ -288,6 +385,8 @@ def build_status() -> dict:
             "open_orders": len(orders),
             "fills": len(fills[:100]),
         },
+        "leverages": leverages,
+        "leverage_source": "bybit_v5_position_list",
         "errors": errors,
         "base_url": BASE_URL,
     }
@@ -540,10 +639,13 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/daily":
                 self._send(200, json.dumps(build_daily(), ensure_ascii=False).encode("utf-8"))
                 return
+            if path == "/tickers":
+                self._send(200, json.dumps(build_tickers(), ensure_ascii=False).encode("utf-8"))
+                return
             if path in ("/", "/index.html"):
                 self._send(200, json.dumps({
                     "service": SERVICE, "read_only": True,
-                    "endpoints": ["/health", "/status", "/runtime", "/history", "/daily"],
+                    "endpoints": ["/health", "/status", "/runtime", "/history", "/daily", "/tickers"],
                 }).encode("utf-8"))
                 return
             self._send(404, b'{"error":"not found"}')
