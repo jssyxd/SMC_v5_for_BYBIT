@@ -145,10 +145,13 @@ def parse_wallet(result: dict) -> dict:
         for c in coin_rows:
             total_equity += c["usdValue"]
             wallet_balance += c["walletBalance"]
+    available = _num(account.get("totalAvailableBalance"))
+    if available <= 0 and total_equity > 0:
+        available = total_equity
     return {
         "accountType": account.get("accountType") if isinstance(account, dict) else None,
         "totalEquity": total_equity,
-        "totalAvailableBalance": _num(account.get("totalAvailableBalance")),
+        "totalAvailableBalance": available,
         "totalWalletBalance": wallet_balance,
         "totalPerpUPL": _num(account.get("totalPerpUPL")),
         "totalInitialMargin": _num(account.get("totalInitialMargin")),

@@ -250,7 +250,7 @@
       <div class="cards">
         <div class="card"><div class="k">钱包总权益 (USDT)</div><div class="v">${esc(num(wallet.totalEquity, 4))}</div>
           <div class="s">${esc(acct.environment || "MAINNET")} · ${esc(acct.mode || "mainnet")}</div></div>
-        <div class="card"><div class="k">可用 USDT</div><div class="v">${esc(num(usdt.availableToWithdraw ?? wallet.totalAvailableBalance, 4))}</div>
+        <div class="card"><div class="k">可用 USDT</div><div class="v">${esc(num(usdt.availableToWithdraw || wallet.totalAvailableBalance || usdt.walletBalance || wallet.totalWalletBalance, 4))}</div>
           <div class="s">钱包 ${esc(num(usdt.walletBalance ?? wallet.totalWalletBalance, 4))}</div></div>
         <div class="card"><div class="k">持仓 / 挂单</div><div class="v">${esc(positions.length)} / ${esc(counts.open_orders ?? 0)}</div>
           <div class="s">策略活跃持仓 ${esc(counters.active_positions ?? 0)}</div></div>
