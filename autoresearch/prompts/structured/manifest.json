@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "branch": "autoresearch",
+  "interval_hours": 72,
+  "master_prompt": "autoresearch/prompts/autoresearch_master.md",
+  "cycle_prompt": "autoresearch/prompts/3day_cycle_prompt.md",
+  "regime_prompt": "autoresearch/prompts/regime_change_retrain_prompt.md",
+  "components": [
+    {"id": "00", "name": "system_contract", "file": "00_system_contract.md", "depends_on": []},
+    {"id": "01", "name": "data_refresh_bybit", "file": "01_data_refresh_bybit.md", "depends_on": ["00"]},
+    {"id": "02", "name": "hypothesis_variants", "file": "02_hypothesis_variants.md", "depends_on": ["00", "01"]},
+    {"id": "03", "name": "walkforward_purge_train", "file": "03_walkforward_purge_train.md", "depends_on": ["02"]},
+    {"id": "04", "name": "benchmark_ablation", "file": "04_benchmark_ablation.md", "depends_on": ["03"]},
+    {"id": "05", "name": "montecarlo_credal_audit", "file": "05_montecarlo_credal_audit.md", "depends_on": ["04"]},
+    {"id": "06", "name": "report_promotion", "file": "06_report_promotion.md", "depends_on": ["05"]}
+  ]
+}

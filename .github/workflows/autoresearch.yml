@@ -1,0 +1,113 @@
+name: autoresearch-3day-walkforward
+
+# Every-3-days: refresh Bybit data -> causal benchmark -> upload artifacts.
+# Note: GitHub only fires `schedule` from the default branch. Since `main` must
+# stay clean, run from this branch via workflow_dispatch or an external 72h cron:
+#   gh workflow run autoresearch.yml --ref autoresearch -f lookback_days=760
+on:
+  push:
+    branches: [autoresearch]
+  pull_request:
+    branches: [autoresearch]
+  schedule:
+    - cron: '17 3 */3 * *'
+  workflow_dispatch:
+    inputs:
+      lookback_days:
+        description: 'Bybit 15m lookback days to fetch/refresh'
+        required: false
+        default: '760'
+      skip_benchmark:
+        description: 'Set true to refresh data only (debug)'
+        required: false
+        default: 'false'
+
+concurrency:
+  group: autoresearch-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: autoresearch/requirements-research.txt
+      - name: Install validation dependencies
+        run: python -m pip install --upgrade pip pyyaml pytest
+      - name: Validate prompts, cadence, syntax, secrets
+        run: python autoresearch/scripts/validate_autoresearch.py
+      - name: Run purge/foundation unit tests
+        run: |
+          python -m pip install numpy pandas pyarrow
+          python -m pytest bybit_lab/tests/test_purge.py bybit_lab/tests/test_foundation.py -q
+
+  walkforward:
+    needs: validate
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/autoresearch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      BYBIT_DATA_ROOT: ${{ github.workspace }}/.cache/bybit_perpetuals
+      BYBIT_FUNDING_ROOT: ${{ github.workspace }}/.cache/bybit_funding
+      BYBIT_LAB_ROOT: ${{ github.workspace }}/bybit_lab
+      BYBIT_LAB_MAIN: ${{ github.workspace }}/bybit_lab
+      BYBIT_LAB_SHARED: ${{ github.workspace }}/bybit_lab
+      BYBIT_LAB_CACHE: ${{ github.workspace }}/.cache/bybit_features
+      BYBIT_LAB_ARTIFACTS: ${{ github.workspace }}/autoresearch/bench_artifacts
+      BYBIT_DEMO_CSV: ${{ github.workspace }}/autoresearch/BYBIT-DEMO-001_trades.csv
+      OKX_LIVE_CSV: ${{ github.workspace }}/.cache/none_okx_live.csv
+      OKX_DEMO_CSV: ${{ github.workspace }}/.cache/none_okx_demo.csv
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: autoresearch/requirements-research.txt
+      - name: Install research dependencies
+        run: python -m pip install -r autoresearch/requirements-research.txt
+      - name: Restore Bybit 15m data cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/bybit_perpetuals
+          key: bybit-15m-v1-${{ github.run_id }}
+          restore-keys: |
+            bybit-15m-v1-
+      - name: Refresh Bybit 15m data (BTC/ETH/SOL/BNB only)
+        run: |
+          DAYS="${{ github.event.inputs.lookback_days || '760' }}"
+          python autoresearch/scripts/refresh_bybit_data.py --days "$DAYS" --out "$BYBIT_DATA_ROOT"
+      - name: Run causal benchmark / rolling walk-forward
+        if: ${{ github.event.inputs.skip_benchmark != 'true' }}
+        run: |
+          set -o pipefail
+          bash autoresearch/autoresearch.sh | tee autoresearch_metrics.txt
+      - name: Publish metrics to job summary
+        if: ${{ github.event.inputs.skip_benchmark != 'true' && hashFiles('autoresearch_metrics.txt') != '' }}
+        run: |
+          {
+            echo '## SMC v5 Bybit autoresearch metrics'
+            echo ''
+            echo '```'
+            grep -E 'METRIC (gate_pass|recent_|slippage_)' autoresearch_metrics.txt | head -40 || true
+            echo '```'
+            cat autoresearch/bench_artifacts/summary.json | head -c 4000 || true
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: autoresearch-${{ github.run_id }}
+          path: |
+            autoresearch_metrics.txt
+            autoresearch/bench_artifacts/
+            .cache/bybit_perpetuals/refresh_summary.json
+          if-no-files-found: ignore

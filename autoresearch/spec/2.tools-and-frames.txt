@@ -1,0 +1,23 @@
+# Tool Priority（按重要性排序，不得跳过）
+
+① 最重要：量化投研多智能体框架
+   - https://github.com/microsoft/RD-Agent
+   - 论文：https://arxiv.org/pdf/2505.15155
+   - 文章：https://www.microsoft.com/en-us/research/articles/rd-agent-quant/
+
+② 最重要：回测框架必须使用 Nautilus Trader
+   - 官方文档：https://nautilustrader.io/docs/
+   - GitHub：https://github.com/nautechsystems/nautilus_trader
+   - 策略必须写成 Nautilus 适配格式
+   - 遇到任何卡点立即查阅官方文档，禁止自行猜测
+
+③ 因子挖掘：https://github.com/imbue-bit/AlphaGPT
+
+④ 反过拟合 / 反幻觉审查（每轮策略优化必须执行）：
+   - Credal Transformer：https://arxiv.org/pdf/2510.12137
+   - 每轮优化后必须用 Credal Transformer 校验，未通过不得进入下一轮
+
+⑤ 其他工具优先从以下来源挑选：
+   - https://github.com/quantskills
+   - Microsoft RD-Agent 相关工具
+   - 微软因子库：https://github.com/microsoft/qlib

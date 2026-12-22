@@ -1,0 +1,38 @@
+{
+  "name": "bybit-smc-autoresearch-3day-walkforward",
+  "schema_version": 1,
+  "branch": "autoresearch",
+  "interval_hours": 72,
+  "schedule_cron": "17 3 */3 * *",
+  "timezone": "UTC",
+  "data": {
+    "exchange": "bybit",
+    "category": "linear",
+    "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"],
+    "timeframe": "15m",
+    "lookback_days_default": 760
+  },
+  "protocol": {
+    "walk_forward": "rolling",
+    "train_validation": "last 1-3 months of pre-cutoff history; validation tail selects params",
+    "purge_bars": 4,
+    "embargo_bars": 4,
+    "holdout": "locked final 12 months; never touched by selection",
+    "model": "SMC primary signal + triple-barrier meta-label LightGBM (small) / linear, calibrated",
+    "costs": ["maker_fee", "taker_fee", "funding", "slippage_0_2_5_bps", "spread_proxy"],
+    "gates": {
+      "oos_net_expectancy_95_lcb_gt_zero": true,
+      "profit_factor_gt": 1.2,
+      "max_drawdown_cap_pct": 20.0,
+      "rolling_3month_stability": true,
+      "min_oos_trades": 40,
+      "win_rate_is_not_a_gate": true
+    },
+    "multiple_testing": ["pre-register variant count", "Bonferroni/FDR", "deflated Sharpe audit"],
+    "audit": "Credal-style executable audit with honest abstention"
+  },
+  "promotion": {
+    "automatic_live_promotion": false,
+    "requires": ["all_oos_gates_pass", "forward_demo_4_to_8_weeks_100_trades", "manual_approval", "rollback_plan"]
+  }
+}

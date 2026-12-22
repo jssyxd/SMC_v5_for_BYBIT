@@ -1,0 +1,611 @@
+{
+  "protocol": {
+    "name": "recent_two_slice_bybit_port_benchmark_v1",
+    "data_root": "W:\\database\\03_governed_lake\\v2_parquet_lake\\crypto\\bybit_perpetuals",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT",
+      "BNBUSDT"
+    ],
+    "bars": 175295,
+    "slices": {
+      "slice2": {
+        "start_ms": 1792454400000,
+        "boundary_ms": 1793836800000,
+        "end_ms": 1795132800000
+      },
+      "slice1": {
+        "start_ms": 1795132800000,
+        "boundary_ms": 1796428800000,
+        "end_ms": 1797724800000
+      }
+    },
+    "purge_bars": 4,
+    "fees": {
+      "maker_bps": 2.0,
+      "taker_bps": 5.5
+    },
+    "primary_slippage_bps": 2.0,
+    "slippage_sensitivity_bps": [
+      0.0,
+      2.0,
+      5.0
+    ],
+    "funding_overlay": "applied from Bybit funding lake where ts_event in holding window",
+    "initial_equity": 100000.0,
+    "continuous_equity": true,
+    "bootstrap": {
+      "method": "cluster bootstrap 5-day blocks (primary); month clusters also reported",
+      "n_boot": 2000,
+      "seed": 20261222,
+      "quantile": 0.025
+    },
+    "candidate": "SMC v5 Bybit port v27: one-SE parsimony (L1 keep11.5) + 101pt grid + 15 scale-free + 7 cross-sectional rank features + validation-selected LightGBM net-R meta-label variant/threshold (incl. quantile a=0.2/0.3) + Platt calibration",
+    "candidate_diagnostics": {
+      "description": "SMC v5 Bybit port v27: one-SE parsimony (L1 keep11.5) + 101pt grid + 15 scale-free + 7 cross-sectional rank features + validation-selected LightGBM net-R meta-label variant/threshold (incl. quantile a=0.2/0.3) + Platt calibration",
+      "folds": {
+        "1792454400000": {
+          "cutoff_ms": 1792454400000,
+          "base_gate": {
+            "u_max": 0.3,
+            "c_max": 0.45,
+            "min_score": 50.0,
+            "min_score_map": {
+              "BTCUSDT": 50.0,
+              "ETHUSDT": 58.0,
+              "SOLUSDT": 58.0,
+              "BNBUSDT": 50.0
+            },
+            "val_trades": 456,
+            "val_ev_lcb": -78.32695639254197
+          },
+          "n_eligible": 46970,
+          "n_train": 43518,
+          "n_val": 3452,
+          "variant_one_se_baseline": "l1_n120_l7",
+          "variant_one_se_margin": -0.023801842891895415,
+          "variant": "l1_n120_l7",
+          "variant_validation": [
+            {
+              "variant": "l2_n120_l7",
+              "val_obj": -0.07251,
+              "val_se": 0.03475,
+              "val_selected_trades": 1484
+            },
+            {
+              "variant": "l1_n120_l7",
+              "val_obj": -0.05809,
+              "val_se": 0.03429,
+              "val_selected_trades": 1527
+            },
+            {
+              "variant": "l2_n60_l7",
+              "val_obj": -0.06632,
+              "val_se": 0.03295,
+              "val_selected_trades": 1650
+            },
+            {
+              "variant": "l2_n120_l15",
+              "val_obj": -0.07171,
+              "val_se": 0.03295,
+              "val_selected_trades": 1650
+            },
+            {
+              "variant": "l2_n120_mf25",
+              "val_obj": -0.07251,
+              "val_se": 0.03475,
+              "val_selected_trades": 1484
+            },
+            {
+              "variant": "l1_q30_n120_l7",
+              "val_obj": -0.04767,
+              "val_se": 0.03095,
+              "val_selected_trades": 1899
+            },
+            {
+              "variant": "l1_q20_n120_l7",
+              "val_obj": -0.04219,
+              "val_se": 0.03235,
+              "val_selected_trades": 1733
+            }
+          ],
+          "threshold": -1.105766519411269,
+          "val_selected_trades": 1527,
+          "val_selected_fraction": 0.4424,
+          "val_selected_mean_r": -0.023801842891895415,
+          "val_selected_obj": -0.058090055682279804,
+          "val_calibrated_win_rate": 0.39962122572733155,
+          "val_actual_win_rate": 0.4110660486674392,
+          "val_reg_quantile_min": -1.1296075756121315
+        },
+        "1793836800000": {
+          "cutoff_ms": 1793836800000,
+          "base_gate": {
+            "u_max": 0.3,
+            "c_max": 0.45,
+            "min_score": 50.0,
+            "min_score_map": {
+              "BTCUSDT": 50.0,
+              "ETHUSDT": 50.0,
+              "SOLUSDT": 50.0,
+              "BNBUSDT": 58.0
+            },
+            "val_trades": 506,
+            "val_ev_lcb": -59.07969515684893
+          },
+          "n_eligible": 50028,
+          "n_train": 46452,
+          "n_val": 3576,
+          "variant_one_se_baseline": "l1_n120_l7",
+          "variant_one_se_margin": 0.06687071126412406,
+          "variant": "l1_n120_l7",
+          "variant_validation": [
+            {
+              "variant": "l2_n120_l7",
+              "val_obj": -0.05236,
+              "val_se": 0.03172,
+              "val_selected_trades": 1838
+            },
+            {
+              "variant": "l1_n120_l7",
+              "val_obj": -0.00021,
+              "val_se": 0.06708,
+              "val_selected_trades": 412
+            },
+            {
+              "variant": "l2_n60_l7",
+              "val_obj": -0.03027,
+              "val_se": 0.03578,
+              "val_selected_trades": 1452
+            },
+            {
+              "variant": "l2_n120_l15",
+              "val_obj": -0.04309,
+              "val_se": 0.03139,
+              "val_selected_trades": 1881
+            },
+            {
+              "variant": "l2_n120_mf25",
+              "val_obj": -0.02609,
+              "val_se": 0.04568,
+              "val_selected_trades": 894
+            },
+            {
+              "variant": "l1_q30_n120_l7",
+              "val_obj": -0.02941,
+              "val_se": 0.03579,
+              "val_selected_trades": 1431
+            },
+            {
+              "variant": "l1_q20_n120_l7",
+              "val_obj": -0.02162,
+              "val_se": 0.03553,
+              "val_selected_trades": 1452
+            }
+          ],
+          "threshold": -1.034349030122993,
+          "val_selected_trades": 412,
+          "val_selected_fraction": 0.1152,
+          "val_selected_mean_r": 0.06687071126412406,
+          "val_selected_obj": -0.0002056683567879386,
+          "val_calibrated_win_rate": 0.4017421502055195,
+          "val_actual_win_rate": 0.4208612975391499,
+          "val_reg_quantile_min": -1.1400553003981848
+        },
+        "1795132800000": {
+          "cutoff_ms": 1795132800000,
+          "base_gate": {
+            "u_max": 0.3,
+            "c_max": 0.45,
+            "min_score": 50.0,
+            "min_score_map": {
+              "BTCUSDT": 50.0,
+              "ETHUSDT": 58.0,
+              "SOLUSDT": 58.0,
+              "BNBUSDT": 58.0
+            },
+            "val_trades": 512,
+            "val_ev_lcb": -78.40454162486424
+          },
+          "n_eligible": 49450,
+          "n_train": 46011,
+          "n_val": 3439,
+          "variant_one_se_baseline": "l1_n120_l7",
+          "variant_one_se_margin": 0.01557506629433729,
+          "variant": "l1_n120_l7",
+          "variant_validation": [
+            {
+              "variant": "l2_n120_l7",
+              "val_obj": -0.05477,
+              "val_se": 0.03598,
+              "val_selected_trades": 1417
+            },
+            {
+              "variant": "l1_n120_l7",
+              "val_obj": -0.03688,
+              "val_se": 0.05245,
+              "val_selected_trades": 670
+            },
+            {
+              "variant": "l2_n60_l7",
+              "val_obj": -0.04634,
+              "val_se": 0.03537,
+              "val_selected_trades": 1479
+            },
+            {
+              "variant": "l2_n120_l15",
+              "val_obj": -0.05371,
+              "val_se": 0.03601,
+              "val_selected_trades": 1417
+            },
+            {
+              "variant": "l2_n120_mf25",
+              "val_obj": -0.03374,
+              "val_se": 0.04507,
+              "val_selected_trades": 912
+            },
+            {
+              "variant": "l1_q30_n120_l7",
+              "val_obj": -0.10913,
+              "val_se": 0.03161,
+              "val_selected_trades": 1788
+            },
+            {
+              "variant": "l1_q20_n120_l7",
+              "val_obj": -0.07505,
+              "val_se": 0.03624,
+              "val_selected_trades": 1376
+            }
+          ],
+          "threshold": -1.0602495390692324,
+          "val_selected_trades": 670,
+          "val_selected_fraction": 0.1948,
+          "val_selected_mean_r": 0.01557506629433729,
+          "val_selected_obj": -0.036875817036110786,
+          "val_calibrated_win_rate": 0.3767086455621698,
+          "val_actual_win_rate": 0.38528642047106715,
+          "val_reg_quantile_min": -1.152649895112346
+        },
+        "1796428800000": {
+          "cutoff_ms": 1796428800000,
+          "base_gate": {
+            "u_max": 0.3,
+            "c_max": 0.45,
+            "min_score": 58.0,
+            "min_score_map": {
+              "BTCUSDT": 50.0,
+              "ETHUSDT": 58.0,
+              "SOLUSDT": 58.0,
+              "BNBUSDT": 58.0
+            },
+            "val_trades": 575,
+            "val_ev_lcb": -34.62391446306764
+          },
+          "n_eligible": 51188,
+          "n_train": 47745,
+          "n_val": 3443,
+          "variant_one_se_baseline": "l1_n120_l7",
+          "variant_one_se_margin": 0.06433821507016882,
+          "variant": "l1_q30_n120_l7",
+          "variant_validation": [
+            {
+              "variant": "l2_n120_l7",
+              "val_obj": -0.04261,
+              "val_se": 0.02518,
+              "val_selected_trades": 2864
+            },
+            {
+              "variant": "l1_n120_l7",
+              "val_obj": 0.02901,
+              "val_se": 0.03533,
+              "val_selected_trades": 1462
+            },
+            {
+              "variant": "l2_n60_l7",
+              "val_obj": -0.03659,
+              "val_se": 0.0252,
+              "val_selected_trades": 2864
+            },
+            {
+              "variant": "l2_n120_l15",
+              "val_obj": -0.04149,
+              "val_se": 0.03323,
+              "val_selected_trades": 1646
+            },
+            {
+              "variant": "l2_n120_mf25",
+              "val_obj": -0.0422,
+              "val_se": 0.02513,
+              "val_selected_trades": 2875
+            },
+            {
+              "variant": "l1_q30_n120_l7",
+              "val_obj": 0.1039,
+              "val_se": 0.03251,
+              "val_selected_trades": 1749
+            },
+            {
+              "variant": "l1_q20_n120_l7",
+              "val_obj": 0.06802,
+              "val_se": 0.03475,
+              "val_selected_trades": 1522
+            }
+          ],
+          "threshold": -1.1775898756180108,
+          "val_selected_trades": 1749,
+          "val_selected_fraction": 0.508,
+          "val_selected_mean_r": 0.13640755622258607,
+          "val_selected_obj": 0.10390081672829776,
+          "val_calibrated_win_rate": 0.42774219698930627,
+          "val_actual_win_rate": 0.4054603543421435,
+          "val_reg_quantile_min": -1.1886422202054998
+        }
+      }
+    }
+  },
+  "overall_is": {
+    "trades": 385,
+    "wins": 159,
+    "win_rate": 0.412987012987013,
+    "gross_pnl": 34249.31984344043,
+    "fees": 27624.920482348123,
+    "funding_cost": -21.076167013524,
+    "net_pnl": 6645.475528105822,
+    "net_expectancy": 17.26097539767746,
+    "net_expectancy_wilson_lb": -103.67627824559476,
+    "profit_factor": 1.032920451049661,
+    "max_drawdown_pct": 20.784543112788732,
+    "sharpe": 1.5228060959349867,
+    "calmar": 3.219043026173165,
+    "total_return_pct": 6.645475528105904,
+    "avg_r": -0.024207601551208158,
+    "turnover_return_pct": 0.015708806137747146,
+    "total_entry_notional_usdt": 42304141.192099996,
+    "avg_holding_bars": 11.454545454545455
+  },
+  "overall_oos": {
+    "trades": 319,
+    "wins": 149,
+    "win_rate": 0.4670846394984326,
+    "gross_pnl": 70607.6107459804,
+    "fees": 21278.852225456667,
+    "funding_cost": 0.0,
+    "net_pnl": 49328.75852052375,
+    "net_expectancy": 154.63560664740987,
+    "net_expectancy_wilson_lb": 11.44381624843109,
+    "profit_factor": 1.2945081054323695,
+    "max_drawdown_pct": 16.229240503870933,
+    "sharpe": 6.970649174024339,
+    "calmar": 143.76060685422323,
+    "total_return_pct": 47.704502107865075,
+    "avg_r": 0.157885252139981,
+    "turnover_return_pct": 0.1477496579960045,
+    "total_entry_notional_usdt": 33386715.8744,
+    "avg_holding_bars": 11.921630094043888
+  },
+  "overall_oos_ev_lcb_block5d_usdt": 45.29536866579775,
+  "overall_oos_ev_lcb_month_cluster_usdt": 102.23851889683165,
+  "per_slice": {
+    "slice2_is": {
+      "slice": "slice2",
+      "split": "IS",
+      "start_ms": 1792454400000,
+      "end_ms": 1793833200000,
+      "purge_bars": 4,
+      "equity_start": 100000.0,
+      "trades": 224,
+      "wins": 94,
+      "win_rate": 0.41964285714285715,
+      "gross_pnl": 18334.645045720325,
+      "fees": 14950.892861342425,
+      "funding_cost": -21.076167013523992,
+      "net_pnl": 3404.828351391412,
+      "net_expectancy": 15.200126568711662,
+      "net_expectancy_wilson_lb": -108.85220339235048,
+      "profit_factor": 1.0372420769017305,
+      "max_drawdown_pct": 15.635078983193354,
+      "sharpe": 1.7990211968543028,
+      "calmar": 7.457184589317137,
+      "total_return_pct": 3.4048283513914424,
+      "avg_r": -0.013026050917225243,
+      "turnover_return_pct": 0.014726143365418554,
+      "total_entry_notional_usdt": 23120977.8888,
+      "avg_holding_bars": 12.919642857142858,
+      "ev_lcb_block5d": -104.48159774913415,
+      "ev_lcb_month": -87.47019995918762
+    },
+    "slice2_oos": {
+      "slice": "slice2",
+      "split": "OOS",
+      "start_ms": 1793840400000,
+      "end_ms": 1795132800000,
+      "purge_bars": 4,
+      "equity_start": 103404.82835139142,
+      "trades": 105,
+      "wins": 49,
+      "win_rate": 0.4666666666666667,
+      "gross_pnl": 34748.87315844006,
+      "fees": 7299.15768183829,
+      "funding_cost": 0.0,
+      "net_pnl": 27449.715476601767,
+      "net_expectancy": 261.42586168192156,
+      "net_expectancy_wilson_lb": 14.695250246907108,
+      "profit_factor": 1.5672517348353692,
+      "max_drawdown_pct": 9.464487067008259,
+      "sharpe": 8.248308323431147,
+      "calmar": 3600.922386652961,
+      "total_return_pct": 26.545874031454208,
+      "avg_r": 0.15373935289396473,
+      "turnover_return_pct": 0.22990325706650733,
+      "total_entry_notional_usdt": 11939680.9888,
+      "avg_holding_bars": 12.923809523809524,
+      "ev_lcb_block5d": 110.57951555867089,
+      "ev_lcb_month": 14.695250246907108
+    },
+    "slice1_is": {
+      "slice": "slice1",
+      "split": "IS",
+      "start_ms": 1795132800000,
+      "end_ms": 1796425200000,
+      "purge_bars": 4,
+      "equity_start": 130854.54382799318,
+      "trades": 161,
+      "wins": 65,
+      "win_rate": 0.40372670807453415,
+      "gross_pnl": 15914.674797720107,
+      "fees": 12674.027621005698,
+      "funding_cost": 0.0,
+      "net_pnl": 3240.647176714408,
+      "net_expectancy": 20.128243333629865,
+      "net_expectancy_wilson_lb": -212.461319927489,
+      "profit_factor": 1.029342944504284,
+      "max_drawdown_pct": 16.913512896471776,
+      "sharpe": 1.277399913256057,
+      "calmar": 4.886520735045161,
+      "total_return_pct": 2.476526287825642,
+      "avg_r": -0.03976454156370614,
+      "turnover_return_pct": 0.01689318453623826,
+      "total_entry_notional_usdt": 19183163.3033,
+      "avg_holding_bars": 9.416149068322982,
+      "ev_lcb_block5d": -172.01049474852863,
+      "ev_lcb_month": 4.333262235653771
+    },
+    "slice1_oos": {
+      "slice": "slice1",
+      "split": "OOS",
+      "start_ms": 1796432400000,
+      "end_ms": 1797724800000,
+      "purge_bars": 4,
+      "equity_start": 134095.1910047076,
+      "trades": 214,
+      "wins": 100,
+      "win_rate": 0.4672897196261682,
+      "gross_pnl": 35858.737587540345,
+      "fees": 13979.694543618374,
+      "funding_cost": 0.0,
+      "net_pnl": 21879.043043921974,
+      "net_expectancy": 102.23851889683165,
+      "net_expectancy_wilson_lb": -73.53599855088204,
+      "profit_factor": 1.183695872652478,
+      "max_drawdown_pct": 15.866715242782039,
+      "sharpe": 5.493159588876571,
+      "calmar": 264.02238128488904,
+      "total_return_pct": 16.316053454261393,
+      "avg_r": 0.15991945504106375,
+      "turnover_return_pct": 0.10201430249275173,
+      "total_entry_notional_usdt": 21447034.8856,
+      "avg_holding_bars": 11.429906542056075,
+      "ev_lcb_block5d": 11.074017801953142,
+      "ev_lcb_month": -73.53599855088204
+    }
+  },
+  "per_slice_oos": {
+    "slice1": {
+      "trades": 214,
+      "wins": 100,
+      "win_rate": 0.4672897196261682,
+      "gross_pnl": 35858.737587540345,
+      "fees": 13979.694543618374,
+      "funding_cost": 0.0,
+      "net_pnl": 21879.043043921974,
+      "net_expectancy": 102.23851889683165,
+      "net_expectancy_wilson_lb": -73.53599855088204,
+      "profit_factor": 1.183695872652478,
+      "max_drawdown_pct": 20.741297101928595,
+      "sharpe": 5.512539049870198,
+      "calmar": 656.0358602383825,
+      "total_return_pct": 21.879043043921854,
+      "avg_r": 0.15991945504106375,
+      "turnover_return_pct": 0.10201430249275173,
+      "total_entry_notional_usdt": 21447034.8856,
+      "avg_holding_bars": 11.429906542056075
+    },
+    "slice2": {
+      "trades": 105,
+      "wins": 49,
+      "win_rate": 0.4666666666666667,
+      "gross_pnl": 34748.87315844006,
+      "fees": 7299.15768183829,
+      "funding_cost": 0.0,
+      "net_pnl": 27449.715476601767,
+      "net_expectancy": 261.42586168192156,
+      "net_expectancy_wilson_lb": 14.695250246907108,
+      "profit_factor": 1.5672517348353692,
+      "max_drawdown_pct": 9.767304238556724,
+      "sharpe": 8.242291849852222,
+      "calmar": 4164.247161209724,
+      "total_return_pct": 27.44971547660182,
+      "avg_r": 0.15373935289396473,
+      "turnover_return_pct": 0.22990325706650733,
+      "total_entry_notional_usdt": 11939680.9888,
+      "avg_holding_bars": 12.923809523809524
+    }
+  },
+  "slippage_sensitivity": {
+    "0bps": {
+      "net_pnl": 57224.73949988983,
+      "net_expectancy": 179.3878981187769,
+      "trades": 319
+    },
+    "2bps": {
+      "net_pnl": 49328.75852052374,
+      "net_expectancy": 154.63560664740987,
+      "trades": 319
+    },
+    "5bps": {
+      "net_pnl": 38912.563086363734,
+      "net_expectancy": 121.98295638358537,
+      "trades": 319
+    }
+  },
+  "gate": {
+    "checks": {
+      "oos_min_trades": true,
+      "oos_ev_lcb_gt_0": true,
+      "oos_pf_gt_1_2": true,
+      "oos_maxdd_le_20pct": true,
+      "oos_sharpe_gt_0": true,
+      "both_slices_oos_ev_gt_0": true
+    },
+    "pass": true
+  },
+  "okx_live": {
+    "trades": 0,
+    "net_pnl": 0.0,
+    "net_expectancy": 0.0,
+    "turnover_return_pct": 0.0,
+    "win_rate": 0.0
+  },
+  "okx_demo": {
+    "trades": 0,
+    "net_pnl": 0.0,
+    "net_expectancy": 0.0,
+    "turnover_return_pct": 0.0,
+    "win_rate": 0.0
+  },
+  "beats_okx_live": true,
+  "new_target": {
+    "stable_positive_ev": true,
+    "oos_ge_80pct_is_ev": true,
+    "oos_to_is_return_ratio_pct": 717.8493383371442,
+    "oos_to_is_ev_ratio_pct": 895.8682987765384,
+    "per_slice": {
+      "slice1": {
+        "is_ev": 20.128243333629865,
+        "oos_ev": 102.23851889683165,
+        "ratio_pct": 507.93562658303915,
+        "is_positive_ev": true,
+        "oos_positive_ev": true
+      },
+      "slice2": {
+        "is_ev": 15.200126568711662,
+        "oos_ev": 261.42586168192156,
+        "ratio_pct": 1719.8926633943126,
+        "is_positive_ev": true,
+        "oos_positive_ev": true
+      }
+    }
+  },
+  "elapsed_sec": 108.37
+}

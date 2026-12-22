@@ -1,0 +1,27 @@
+# Output Requirement（针对每一个切片单独输出）
+
+1. 样本内 / 样本外表现
+   - Net Expectancy（扣费后）
+   - PnL
+   - Profit Factor
+   - Sharpe / Calmar
+   - Max Drawdown
+   - 胜率（仅诊断）
+
+2. 消融实验结果
+
+3. 蒙特卡洛测试结果（含按月聚类 bootstrap 95% 置信区间）
+
+4. Credal Transformer 审查结论（必须通过才能进入下一轮）
+
+5. 优化后的策略版本说明
+   - 明确列出避免过拟合的措施
+   - 特征数量变化
+   - 训练/验证/holdout 切分方式
+   - 是否使用 purge + embargo
+   - 执行成本与成交假设
+
+6. 最终结论
+   - 是否通过所有门禁
+   - 是否存在剩余过拟合风险
+   - 下一步建议
