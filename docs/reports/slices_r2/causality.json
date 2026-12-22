@@ -1,0 +1,1775 @@
+{
+  "pass": true,
+  "pass_criteria": "All causal training variants (recency, uniform, steep, purge300, recency_tp2_market, uniform_tp2_market): label_maturity_probe failures==0 and max_lead_bars<=0; maturity_mutation_selftest pass; feature future-mutilation pass on all 4 symbols; trade causality pass (no same-bar entries, IS exit<=T-purge, OOS entry>=T+purge) for all variants including no_ml; training-window membership/weights verified. leaky_diagnostic is excluded from acceptance and is expected to fail the maturity probe.",
+  "causal_rule": "T = OOS start; label_cutoff_ms = T - max(0, purge_bars - H)*BAR_MS; ingest j iff feature close_ms[j] in a slice-relative training window AND outcome_close_ms[j] < label_cutoff_ms AND close_ms[j] < T - H*BAR_MS. decision_ts_ms = T for the probe.",
+  "training_windows_by_slice": {
+    "R1": [
+      {
+        "name": "W_m1",
+        "start_ms": 1785888000000,
+        "end_ms": 1788566400000,
+        "start_utc": "2026-08-05 00:00:00+00:00",
+        "end_utc": "2026-09-05 00:00:00+00:00"
+      },
+      {
+        "name": "W_m2",
+        "start_ms": 1780617600000,
+        "end_ms": 1785888000000,
+        "start_utc": "2026-06-05 00:00:00+00:00",
+        "end_utc": "2026-08-05 00:00:00+00:00"
+      },
+      {
+        "name": "W_1y",
+        "start_ms": 1754352000000,
+        "end_ms": 1780617600000,
+        "start_utc": "2025-08-05 00:00:00+00:00",
+        "end_utc": "2026-06-05 00:00:00+00:00"
+      }
+    ],
+    "R2": [
+      {
+        "name": "W_m1",
+        "start_ms": 1788566400000,
+        "end_ms": 1791158400000,
+        "start_utc": "2026-09-05 00:00:00+00:00",
+        "end_utc": "2026-10-05 00:00:00+00:00"
+      },
+      {
+        "name": "W_m2",
+        "start_ms": 1783209600000,
+        "end_ms": 1788566400000,
+        "start_utc": "2026-07-05 00:00:00+00:00",
+        "end_utc": "2026-09-05 00:00:00+00:00"
+      },
+      {
+        "name": "W_1y",
+        "start_ms": 1757030400000,
+        "end_ms": 1783209600000,
+        "start_utc": "2025-09-05 00:00:00+00:00",
+        "end_utc": "2026-07-05 00:00:00+00:00"
+      }
+    ]
+  },
+  "canonical_fit_order": "pooled training rows sorted by (feature_ts_ms, symbol_rank) before fit; SGDClassifier(shuffle=False) ensures order-invariant coefficients; fit_order_sha256 is recorded per slice/variant in training meta and training_window_membership_weights",
+  "label_maturity_probe": {
+    "R1": {
+      "recency": {
+        "n": 152048,
+        "failures": [],
+        "n_failures": 0,
+        "max_lead_ms": -900000.0,
+        "max_lead_bars": -1.0,
+        "pass": true,
+        "causal_variant": true,
+        "leaky_diagnostic": false,
+        "expected_failure": false,
+        "accepted": true,
+        "decision_ts_ms": 1788566400000,
+        "label_cutoff_ms": 1788566400000
+      },
+      "uniform": {
+        "n": 152048,
+        "failures": [],
+        "n_failures": 0,
+        "max_lead_ms": -900000.0,
+        "max_lead_bars": -1.0,
+        "pass": true,
+        "causal_variant": true,
+        "leaky_diagnostic": false,
+        "expected_failure": false,
+        "accepted": true,
+        "decision_ts_ms": 1788566400000,
+        "label_cutoff_ms": 1788566400000
+      },
+      "steep": {
+        "n": 152048,
+        "failures": [],
+        "n_failures": 0,
+        "max_lead_ms": -900000.0,
+        "max_lead_bars": -1.0,
+        "pass": true,
+        "causal_variant": true,
+        "leaky_diagnostic": false,
+        "expected_failure": false,
+        "accepted": true,
+        "decision_ts_ms": 1788566400000,
+        "label_cutoff_ms": 1788566400000
+      },
+      "purge300": {
+        "n": 150864,
+        "failures": [],
+        "n_failures": 0,
+        "max_lead_ms": -267300000.0,
+        "max_lead_bars": -297.0,
+        "pass": true,
+        "causal_variant": true,
+        "leaky_diagnostic": false,
+        "expected_failure": false,
+        "accepted": true,
+        "decision_ts_ms": 1788566400000,
+        "label_cutoff_ms": 1788300000000
+      },
+      "leaky_diagnostic": {
+        "n": 152064,
+        "failures": [
+          {
+            "decision_ts_ms": 1788566400000,
+            "outcome_close_ms": 1788567300000,
+            "lead_ms": 900000,
+            "lead_bars": 1.0
+          },
+          {
+            "decision_ts_ms": 1788566400000,
+            "outcome_close_ms": 1788567300000,
+            "lead_ms": 900000,
+            "lead_bars": 1.0
+          },
+          {
+            "decision_ts_ms": 1788566400000,
+            "outcome_close_ms": 1788567300000,
+            "lead_ms": 900000,
+            "lead_bars": 1.0
+          },
+          {
+            "decision_ts_ms": 1788566400000,
+            "outcome_close_ms": 1788567300000,
+            "lead_ms": 900000,
+            "lead_bars": 1.0
+          },
+          {
+            "decision_ts_ms": 1788566400000,
+            "outcome_close_ms": 1788568200000,
+            "lead_ms": 1800000,
+            "lead_bars": 2.0
+          },
+          {
+            "decision_ts_ms": 1788566400000,
+            "outcome_close_ms": 1788568200000,
+            "lead_ms": 1800000,
+            "lead_bars": 2.0
+          },
+          {
+            "decision_ts_ms": 1788566400000,
+            "outcome_close_ms": 1788568200000,
+            "lead_ms": 1800000,
+            "lead_bars": 2.0
+          },
+          {
+            "decision_ts_ms": 1788566400000,
+            "outcome_close_ms": 1788568200000,
+            "lead_ms": 1800000,
+            "lead_bars": 2.0
+          },
+          {
+            "decision_ts_ms": 1788566400000,
+            "outcome_close_ms": 1788569100000,
+            "lead_ms": 2700000,
+            "lead_bars": 3.0
+          },
+          {
+            "decision_ts_ms": 1788566400000,
+            "outcome_close_ms": 1788569100000,
+            "lead_ms": 2700000,
+            "lead_bars": 3.0
+          },
+          {
+            "decision_ts_ms": 1788566400000,
+            "outcome_close_ms": 1788569100000,
+            "lead_ms": 2700000,
+            "lead_bars": 3.0
+          },
+          {
+            "decision_ts_ms": 1788566400000,
+            "outcome_close_ms": 1788569100000,
+            "lead_ms": 2700000,
+            "lead_bars": 3.0
+          }
+        ],
+        "n_failures": 12,
+        "max_lead_ms": 2700000.0,
+        "max_lead_bars": 3.0,
+        "pass": false,
+        "causal_variant": false,
+        "leaky_diagnostic": true,
+        "expected_failure": true,
+        "accepted": false,
+        "decision_ts_ms": 1788566400000,
+        "label_cutoff_ms": null
+      },
+      "recency_tp2_market": {
+        "n": 152048,
+        "failures": [],
+        "n_failures": 0,
+        "max_lead_ms": -900000.0,
+        "max_lead_bars": -1.0,
+        "pass": true,
+        "causal_variant": true,
+        "leaky_diagnostic": false,
+        "expected_failure": false,
+        "accepted": true,
+        "decision_ts_ms": 1788566400000,
+        "label_cutoff_ms": 1788566400000
+      },
+      "uniform_tp2_market": {
+        "n": 152048,
+        "failures": [],
+        "n_failures": 0,
+        "max_lead_ms": -900000.0,
+        "max_lead_bars": -1.0,
+        "pass": true,
+        "causal_variant": true,
+        "leaky_diagnostic": false,
+        "expected_failure": false,
+        "accepted": true,
+        "decision_ts_ms": 1788566400000,
+        "label_cutoff_ms": 1788566400000
+      }
+    },
+    "R2": {
+      "recency": {
+        "n": 151664,
+        "failures": [],
+        "n_failures": 0,
+        "max_lead_ms": -900000.0,
+        "max_lead_bars": -1.0,
+        "pass": true,
+        "causal_variant": true,
+        "leaky_diagnostic": false,
+        "expected_failure": false,
+        "accepted": true,
+        "decision_ts_ms": 1791158400000,
+        "label_cutoff_ms": 1791158400000
+      },
+      "uniform": {
+        "n": 151664,
+        "failures": [],
+        "n_failures": 0,
+        "max_lead_ms": -900000.0,
+        "max_lead_bars": -1.0,
+        "pass": true,
+        "causal_variant": true,
+        "leaky_diagnostic": false,
+        "expected_failure": false,
+        "accepted": true,
+        "decision_ts_ms": 1791158400000,
+        "label_cutoff_ms": 1791158400000
+      },
+      "steep": {
+        "n": 151664,
+        "failures": [],
+        "n_failures": 0,
+        "max_lead_ms": -900000.0,
+        "max_lead_bars": -1.0,
+        "pass": true,
+        "causal_variant": true,
+        "leaky_diagnostic": false,
+        "expected_failure": false,
+        "accepted": true,
+        "decision_ts_ms": 1791158400000,
+        "label_cutoff_ms": 1791158400000
+      },
+      "purge300": {
+        "n": 150480,
+        "failures": [],
+        "n_failures": 0,
+        "max_lead_ms": -267300000.0,
+        "max_lead_bars": -297.0,
+        "pass": true,
+        "causal_variant": true,
+        "leaky_diagnostic": false,
+        "expected_failure": false,
+        "accepted": true,
+        "decision_ts_ms": 1791158400000,
+        "label_cutoff_ms": 1790892000000
+      },
+      "leaky_diagnostic": {
+        "n": 151680,
+        "failures": [
+          {
+            "decision_ts_ms": 1791158400000,
+            "outcome_close_ms": 1791159300000,
+            "lead_ms": 900000,
+            "lead_bars": 1.0
+          },
+          {
+            "decision_ts_ms": 1791158400000,
+            "outcome_close_ms": 1791159300000,
+            "lead_ms": 900000,
+            "lead_bars": 1.0
+          },
+          {
+            "decision_ts_ms": 1791158400000,
+            "outcome_close_ms": 1791159300000,
+            "lead_ms": 900000,
+            "lead_bars": 1.0
+          },
+          {
+            "decision_ts_ms": 1791158400000,
+            "outcome_close_ms": 1791159300000,
+            "lead_ms": 900000,
+            "lead_bars": 1.0
+          },
+          {
+            "decision_ts_ms": 1791158400000,
+            "outcome_close_ms": 1791160200000,
+            "lead_ms": 1800000,
+            "lead_bars": 2.0
+          },
+          {
+            "decision_ts_ms": 1791158400000,
+            "outcome_close_ms": 1791160200000,
+            "lead_ms": 1800000,
+            "lead_bars": 2.0
+          },
+          {
+            "decision_ts_ms": 1791158400000,
+            "outcome_close_ms": 1791160200000,
+            "lead_ms": 1800000,
+            "lead_bars": 2.0
+          },
+          {
+            "decision_ts_ms": 1791158400000,
+            "outcome_close_ms": 1791160200000,
+            "lead_ms": 1800000,
+            "lead_bars": 2.0
+          },
+          {
+            "decision_ts_ms": 1791158400000,
+            "outcome_close_ms": 1791161100000,
+            "lead_ms": 2700000,
+            "lead_bars": 3.0
+          },
+          {
+            "decision_ts_ms": 1791158400000,
+            "outcome_close_ms": 1791161100000,
+            "lead_ms": 2700000,
+            "lead_bars": 3.0
+          },
+          {
+            "decision_ts_ms": 1791158400000,
+            "outcome_close_ms": 1791161100000,
+            "lead_ms": 2700000,
+            "lead_bars": 3.0
+          },
+          {
+            "decision_ts_ms": 1791158400000,
+            "outcome_close_ms": 1791161100000,
+            "lead_ms": 2700000,
+            "lead_bars": 3.0
+          }
+        ],
+        "n_failures": 12,
+        "max_lead_ms": 2700000.0,
+        "max_lead_bars": 3.0,
+        "pass": false,
+        "causal_variant": false,
+        "leaky_diagnostic": true,
+        "expected_failure": true,
+        "accepted": false,
+        "decision_ts_ms": 1791158400000,
+        "label_cutoff_ms": null
+      },
+      "recency_tp2_market": {
+        "n": 151664,
+        "failures": [],
+        "n_failures": 0,
+        "max_lead_ms": -900000.0,
+        "max_lead_bars": -1.0,
+        "pass": true,
+        "causal_variant": true,
+        "leaky_diagnostic": false,
+        "expected_failure": false,
+        "accepted": true,
+        "decision_ts_ms": 1791158400000,
+        "label_cutoff_ms": 1791158400000
+      },
+      "uniform_tp2_market": {
+        "n": 151664,
+        "failures": [],
+        "n_failures": 0,
+        "max_lead_ms": -900000.0,
+        "max_lead_bars": -1.0,
+        "pass": true,
+        "causal_variant": true,
+        "leaky_diagnostic": false,
+        "expected_failure": false,
+        "accepted": true,
+        "decision_ts_ms": 1791158400000,
+        "label_cutoff_ms": 1791158400000
+      }
+    }
+  },
+  "no_ml_training_probe_not_applicable": {
+    "R1": {
+      "no_ml": {
+        "applicable": false,
+        "pass": null,
+        "reason": "no_ml variant has no training rows"
+      },
+      "no_ml_tp2_market": {
+        "applicable": false,
+        "pass": null,
+        "reason": "no_ml variant has no training rows"
+      }
+    },
+    "R2": {
+      "no_ml": {
+        "applicable": false,
+        "pass": null,
+        "reason": "no_ml variant has no training rows"
+      },
+      "no_ml_tp2_market": {
+        "applicable": false,
+        "pass": null,
+        "reason": "no_ml variant has no training rows"
+      }
+    }
+  },
+  "label_maturity_probe_leaky_expected_fail": {
+    "R1": true,
+    "R2": true
+  },
+  "label_maturity_probe_leaky_max_lead_bars": {
+    "R1": 3.0,
+    "R2": 3.0
+  },
+  "maturity_mutation_selftest": {
+    "leaky": {
+      "n": 222,
+      "failures": [
+        {
+          "decision_ts_ms": 72900000,
+          "outcome_close_ms": 73800000,
+          "lead_ms": 900000,
+          "lead_bars": 1.0
+        },
+        {
+          "decision_ts_ms": 108900000,
+          "outcome_close_ms": 109800000,
+          "lead_ms": 900000,
+          "lead_bars": 1.0
+        },
+        {
+          "decision_ts_ms": 144900000,
+          "outcome_close_ms": 145800000,
+          "lead_ms": 900000,
+          "lead_bars": 1.0
+        }
+      ],
+      "n_failures": 3,
+      "max_lead_ms": 900000.0,
+      "max_lead_bars": 1.0,
+      "pass": false
+    },
+    "correct": {
+      "n": 219,
+      "failures": [],
+      "n_failures": 0,
+      "max_lead_ms": 0.0,
+      "max_lead_bars": 0.0,
+      "pass": true
+    },
+    "leaky_detected": true,
+    "correct_passes": true,
+    "pass": true
+  },
+  "feature_future_mutilation": {
+    "raw_smc_check_feature_causality": {
+      "BTCUSDT": {
+        "symbol": "BTCUSDT",
+        "probes": 2,
+        "failures": [],
+        "pass": true
+      },
+      "ETHUSDT": {
+        "symbol": "ETHUSDT",
+        "probes": 2,
+        "failures": [],
+        "pass": true
+      },
+      "SOLUSDT": {
+        "symbol": "SOLUSDT",
+        "probes": 2,
+        "failures": [],
+        "pass": true
+      },
+      "BNBUSDT": {
+        "symbol": "BNBUSDT",
+        "probes": 2,
+        "failures": [],
+        "pass": true
+      }
+    },
+    "rework_19_features_mutilation": {
+      "symbols": {
+        "BTCUSDT": {
+          "symbol": "BTCUSDT",
+          "probes": [
+            164944,
+            167824
+          ],
+          "n_failures": 0,
+          "failures": [],
+          "pass": true
+        },
+        "ETHUSDT": {
+          "symbol": "ETHUSDT",
+          "probes": [
+            164944,
+            167824
+          ],
+          "n_failures": 0,
+          "failures": [],
+          "pass": true
+        },
+        "SOLUSDT": {
+          "symbol": "SOLUSDT",
+          "probes": [
+            164944,
+            167824
+          ],
+          "n_failures": 0,
+          "failures": [],
+          "pass": true
+        },
+        "BNBUSDT": {
+          "symbol": "BNBUSDT",
+          "probes": [
+            164944,
+            167824
+          ],
+          "n_failures": 0,
+          "failures": [],
+          "pass": true
+        }
+      },
+      "n_failures": 0,
+      "pass": true
+    },
+    "pass": true
+  },
+  "trade_causality": {
+    "R1": {
+      "recency": {
+        "is": {
+          "n_rounds": 7,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 2,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "uniform": {
+        "is": {
+          "n_rounds": 7,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 2,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "steep": {
+        "is": {
+          "n_rounds": 7,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 2,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "purge300": {
+        "is": {
+          "n_rounds": 33,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 300,
+            "purge_ms": 270000000
+          }
+        },
+        "oos": {
+          "n_rounds": 31,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 300,
+            "purge_ms": 270000000
+          }
+        }
+      },
+      "leaky_diagnostic": {
+        "is": {
+          "n_rounds": 5,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 1,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "no_ml": {
+        "is": {
+          "n_rounds": 90,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 73,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "recency_tp2_market": {
+        "is": {
+          "n_rounds": 7,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 2,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "uniform_tp2_market": {
+        "is": {
+          "n_rounds": 7,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 2,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "no_ml_tp2_market": {
+        "is": {
+          "n_rounds": 90,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 73,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1788566400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      }
+    },
+    "R2": {
+      "recency": {
+        "is": {
+          "n_rounds": 35,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 30,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "uniform": {
+        "is": {
+          "n_rounds": 32,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 30,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "steep": {
+        "is": {
+          "n_rounds": 35,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 30,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "purge300": {
+        "is": {
+          "n_rounds": 2,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 300,
+            "purge_ms": 270000000
+          }
+        },
+        "oos": {
+          "n_rounds": 2,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 300,
+            "purge_ms": 270000000
+          }
+        }
+      },
+      "leaky_diagnostic": {
+        "is": {
+          "n_rounds": 19,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 26,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "no_ml": {
+        "is": {
+          "n_rounds": 63,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 70,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "recency_tp2_market": {
+        "is": {
+          "n_rounds": 35,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 30,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "uniform_tp2_market": {
+        "is": {
+          "n_rounds": 32,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 30,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "no_ml_tp2_market": {
+        "is": {
+          "n_rounds": 63,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 70,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1791158400000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      }
+    }
+  },
+  "training_window_membership_weights": {
+    "R1": {
+      "recency": {
+        "causal": true,
+        "window_overlap_count": 0,
+        "n_membership_mismatch": 0,
+        "n_weight_mismatch": 0,
+        "weights_by_bucket": {
+          "W_m1": 1.0,
+          "W_m2": 0.5,
+          "W_1y": 0.1
+        },
+        "counts_by_bucket": {
+          "W_m1": 11888,
+          "W_m2": 23424,
+          "W_1y": 116736
+        },
+        "weight_sum_by_bucket": {
+          "W_m1": 11888.0,
+          "W_m2": 11712.0,
+          "W_1y": 11673.600000000002
+        },
+        "fit_order_sha256": "df892c8e8b484427a5a09cba91c332e4210545aab5e582f568ba88378aa66c87",
+        "n_ingested_with_outcome_after_boundary": 0,
+        "max_outcome_close_ms": 1788565500000,
+        "boundary_ms": 1788566400000,
+        "training_windows": [
+          {
+            "name": "W_m1",
+            "start_ms": 1785888000000,
+            "end_ms": 1788566400000,
+            "start_utc": "2026-08-05 00:00:00+00:00",
+            "end_utc": "2026-09-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_m2",
+            "start_ms": 1780617600000,
+            "end_ms": 1785888000000,
+            "start_utc": "2026-06-05 00:00:00+00:00",
+            "end_utc": "2026-08-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_1y",
+            "start_ms": 1754352000000,
+            "end_ms": 1780617600000,
+            "start_utc": "2025-08-05 00:00:00+00:00",
+            "end_utc": "2026-06-05 00:00:00+00:00"
+          }
+        ],
+        "label_cutoff_ms": 1788566400000,
+        "membership_weights_pass": true,
+        "causal_cutoff_pass": true,
+        "pass": true
+      },
+      "uniform": {
+        "causal": true,
+        "window_overlap_count": 0,
+        "n_membership_mismatch": 0,
+        "n_weight_mismatch": 0,
+        "weights_by_bucket": {
+          "W_m1": 1.0,
+          "W_m2": 1.0,
+          "W_1y": 1.0
+        },
+        "counts_by_bucket": {
+          "W_m1": 11888,
+          "W_m2": 23424,
+          "W_1y": 116736
+        },
+        "weight_sum_by_bucket": {
+          "W_m1": 11888.0,
+          "W_m2": 23424.0,
+          "W_1y": 116736.0
+        },
+        "fit_order_sha256": "df892c8e8b484427a5a09cba91c332e4210545aab5e582f568ba88378aa66c87",
+        "n_ingested_with_outcome_after_boundary": 0,
+        "max_outcome_close_ms": 1788565500000,
+        "boundary_ms": 1788566400000,
+        "training_windows": [
+          {
+            "name": "W_m1",
+            "start_ms": 1785888000000,
+            "end_ms": 1788566400000,
+            "start_utc": "2026-08-05 00:00:00+00:00",
+            "end_utc": "2026-09-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_m2",
+            "start_ms": 1780617600000,
+            "end_ms": 1785888000000,
+            "start_utc": "2026-06-05 00:00:00+00:00",
+            "end_utc": "2026-08-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_1y",
+            "start_ms": 1754352000000,
+            "end_ms": 1780617600000,
+            "start_utc": "2025-08-05 00:00:00+00:00",
+            "end_utc": "2026-06-05 00:00:00+00:00"
+          }
+        ],
+        "label_cutoff_ms": 1788566400000,
+        "membership_weights_pass": true,
+        "causal_cutoff_pass": true,
+        "pass": true
+      },
+      "steep": {
+        "causal": true,
+        "window_overlap_count": 0,
+        "n_membership_mismatch": 0,
+        "n_weight_mismatch": 0,
+        "weights_by_bucket": {
+          "W_m1": 1.0,
+          "W_m2": 0.25,
+          "W_1y": 0.05
+        },
+        "counts_by_bucket": {
+          "W_m1": 11888,
+          "W_m2": 23424,
+          "W_1y": 116736
+        },
+        "weight_sum_by_bucket": {
+          "W_m1": 11888.0,
+          "W_m2": 5856.0,
+          "W_1y": 5836.800000000001
+        },
+        "fit_order_sha256": "df892c8e8b484427a5a09cba91c332e4210545aab5e582f568ba88378aa66c87",
+        "n_ingested_with_outcome_after_boundary": 0,
+        "max_outcome_close_ms": 1788565500000,
+        "boundary_ms": 1788566400000,
+        "training_windows": [
+          {
+            "name": "W_m1",
+            "start_ms": 1785888000000,
+            "end_ms": 1788566400000,
+            "start_utc": "2026-08-05 00:00:00+00:00",
+            "end_utc": "2026-09-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_m2",
+            "start_ms": 1780617600000,
+            "end_ms": 1785888000000,
+            "start_utc": "2026-06-05 00:00:00+00:00",
+            "end_utc": "2026-08-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_1y",
+            "start_ms": 1754352000000,
+            "end_ms": 1780617600000,
+            "start_utc": "2025-08-05 00:00:00+00:00",
+            "end_utc": "2026-06-05 00:00:00+00:00"
+          }
+        ],
+        "label_cutoff_ms": 1788566400000,
+        "membership_weights_pass": true,
+        "causal_cutoff_pass": true,
+        "pass": true
+      },
+      "purge300": {
+        "causal": true,
+        "window_overlap_count": 0,
+        "n_membership_mismatch": 0,
+        "n_weight_mismatch": 0,
+        "weights_by_bucket": {
+          "W_m1": 1.0,
+          "W_m2": 0.5,
+          "W_1y": 0.1
+        },
+        "counts_by_bucket": {
+          "W_m1": 10704,
+          "W_m2": 23424,
+          "W_1y": 116736
+        },
+        "weight_sum_by_bucket": {
+          "W_m1": 10704.0,
+          "W_m2": 11712.0,
+          "W_1y": 11673.600000000002
+        },
+        "fit_order_sha256": "769c174a89dc456579c348137ea868acc20a6feaf653c7417e2ea754e5dcafce",
+        "n_ingested_with_outcome_after_boundary": 0,
+        "max_outcome_close_ms": 1788299100000,
+        "boundary_ms": 1788566400000,
+        "training_windows": [
+          {
+            "name": "W_m1",
+            "start_ms": 1785888000000,
+            "end_ms": 1788566400000,
+            "start_utc": "2026-08-05 00:00:00+00:00",
+            "end_utc": "2026-09-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_m2",
+            "start_ms": 1780617600000,
+            "end_ms": 1785888000000,
+            "start_utc": "2026-06-05 00:00:00+00:00",
+            "end_utc": "2026-08-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_1y",
+            "start_ms": 1754352000000,
+            "end_ms": 1780617600000,
+            "start_utc": "2025-08-05 00:00:00+00:00",
+            "end_utc": "2026-06-05 00:00:00+00:00"
+          }
+        ],
+        "label_cutoff_ms": 1788300000000,
+        "membership_weights_pass": true,
+        "causal_cutoff_pass": true,
+        "pass": true
+      },
+      "leaky_diagnostic": {
+        "causal": false,
+        "window_overlap_count": 0,
+        "n_membership_mismatch": 0,
+        "n_weight_mismatch": 0,
+        "weights_by_bucket": {
+          "W_m1": 1.0,
+          "W_m2": 0.5,
+          "W_1y": 0.1
+        },
+        "counts_by_bucket": {
+          "W_m1": 11904,
+          "W_m2": 23424,
+          "W_1y": 116736
+        },
+        "weight_sum_by_bucket": {
+          "W_m1": 11904.0,
+          "W_m2": 11712.0,
+          "W_1y": 11673.600000000002
+        },
+        "fit_order_sha256": "46cde2ae1d08a32a8ce0a59a4da635c4942f559cbf9c97f34dff894a32f09a8a",
+        "n_ingested_with_outcome_after_boundary": 12,
+        "max_outcome_close_ms": 1788569100000,
+        "boundary_ms": 1788566400000,
+        "training_windows": [
+          {
+            "name": "W_m1",
+            "start_ms": 1785888000000,
+            "end_ms": 1788566400000,
+            "start_utc": "2026-08-05 00:00:00+00:00",
+            "end_utc": "2026-09-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_m2",
+            "start_ms": 1780617600000,
+            "end_ms": 1785888000000,
+            "start_utc": "2026-06-05 00:00:00+00:00",
+            "end_utc": "2026-08-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_1y",
+            "start_ms": 1754352000000,
+            "end_ms": 1780617600000,
+            "start_utc": "2025-08-05 00:00:00+00:00",
+            "end_utc": "2026-06-05 00:00:00+00:00"
+          }
+        ],
+        "label_cutoff_ms": null,
+        "membership_weights_pass": true,
+        "causal_cutoff_pass": false,
+        "pass": true
+      },
+      "recency_tp2_market": {
+        "causal": true,
+        "window_overlap_count": 0,
+        "n_membership_mismatch": 0,
+        "n_weight_mismatch": 0,
+        "weights_by_bucket": {
+          "W_m1": 1.0,
+          "W_m2": 0.5,
+          "W_1y": 0.1
+        },
+        "counts_by_bucket": {
+          "W_m1": 11888,
+          "W_m2": 23424,
+          "W_1y": 116736
+        },
+        "weight_sum_by_bucket": {
+          "W_m1": 11888.0,
+          "W_m2": 11712.0,
+          "W_1y": 11673.600000000002
+        },
+        "fit_order_sha256": "df892c8e8b484427a5a09cba91c332e4210545aab5e582f568ba88378aa66c87",
+        "n_ingested_with_outcome_after_boundary": 0,
+        "max_outcome_close_ms": 1788565500000,
+        "boundary_ms": 1788566400000,
+        "training_windows": [
+          {
+            "name": "W_m1",
+            "start_ms": 1785888000000,
+            "end_ms": 1788566400000,
+            "start_utc": "2026-08-05 00:00:00+00:00",
+            "end_utc": "2026-09-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_m2",
+            "start_ms": 1780617600000,
+            "end_ms": 1785888000000,
+            "start_utc": "2026-06-05 00:00:00+00:00",
+            "end_utc": "2026-08-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_1y",
+            "start_ms": 1754352000000,
+            "end_ms": 1780617600000,
+            "start_utc": "2025-08-05 00:00:00+00:00",
+            "end_utc": "2026-06-05 00:00:00+00:00"
+          }
+        ],
+        "label_cutoff_ms": 1788566400000,
+        "membership_weights_pass": true,
+        "causal_cutoff_pass": true,
+        "pass": true
+      },
+      "uniform_tp2_market": {
+        "causal": true,
+        "window_overlap_count": 0,
+        "n_membership_mismatch": 0,
+        "n_weight_mismatch": 0,
+        "weights_by_bucket": {
+          "W_m1": 1.0,
+          "W_m2": 1.0,
+          "W_1y": 1.0
+        },
+        "counts_by_bucket": {
+          "W_m1": 11888,
+          "W_m2": 23424,
+          "W_1y": 116736
+        },
+        "weight_sum_by_bucket": {
+          "W_m1": 11888.0,
+          "W_m2": 23424.0,
+          "W_1y": 116736.0
+        },
+        "fit_order_sha256": "df892c8e8b484427a5a09cba91c332e4210545aab5e582f568ba88378aa66c87",
+        "n_ingested_with_outcome_after_boundary": 0,
+        "max_outcome_close_ms": 1788565500000,
+        "boundary_ms": 1788566400000,
+        "training_windows": [
+          {
+            "name": "W_m1",
+            "start_ms": 1785888000000,
+            "end_ms": 1788566400000,
+            "start_utc": "2026-08-05 00:00:00+00:00",
+            "end_utc": "2026-09-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_m2",
+            "start_ms": 1780617600000,
+            "end_ms": 1785888000000,
+            "start_utc": "2026-06-05 00:00:00+00:00",
+            "end_utc": "2026-08-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_1y",
+            "start_ms": 1754352000000,
+            "end_ms": 1780617600000,
+            "start_utc": "2025-08-05 00:00:00+00:00",
+            "end_utc": "2026-06-05 00:00:00+00:00"
+          }
+        ],
+        "label_cutoff_ms": 1788566400000,
+        "membership_weights_pass": true,
+        "causal_cutoff_pass": true,
+        "pass": true
+      }
+    },
+    "R2": {
+      "recency": {
+        "causal": true,
+        "window_overlap_count": 0,
+        "n_membership_mismatch": 0,
+        "n_weight_mismatch": 0,
+        "weights_by_bucket": {
+          "W_m1": 1.0,
+          "W_m2": 0.5,
+          "W_1y": 0.1
+        },
+        "counts_by_bucket": {
+          "W_m1": 11504,
+          "W_m2": 23808,
+          "W_1y": 116352
+        },
+        "weight_sum_by_bucket": {
+          "W_m1": 11504.0,
+          "W_m2": 11904.0,
+          "W_1y": 11635.2
+        },
+        "fit_order_sha256": "d97a7d55fde3a925e719dc9b034188858cbdeee23dfd29b182cfbc8132281dbc",
+        "n_ingested_with_outcome_after_boundary": 0,
+        "max_outcome_close_ms": 1791157500000,
+        "boundary_ms": 1791158400000,
+        "training_windows": [
+          {
+            "name": "W_m1",
+            "start_ms": 1788566400000,
+            "end_ms": 1791158400000,
+            "start_utc": "2026-09-05 00:00:00+00:00",
+            "end_utc": "2026-10-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_m2",
+            "start_ms": 1783209600000,
+            "end_ms": 1788566400000,
+            "start_utc": "2026-07-05 00:00:00+00:00",
+            "end_utc": "2026-09-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_1y",
+            "start_ms": 1757030400000,
+            "end_ms": 1783209600000,
+            "start_utc": "2025-09-05 00:00:00+00:00",
+            "end_utc": "2026-07-05 00:00:00+00:00"
+          }
+        ],
+        "label_cutoff_ms": 1791158400000,
+        "membership_weights_pass": true,
+        "causal_cutoff_pass": true,
+        "pass": true
+      },
+      "uniform": {
+        "causal": true,
+        "window_overlap_count": 0,
+        "n_membership_mismatch": 0,
+        "n_weight_mismatch": 0,
+        "weights_by_bucket": {
+          "W_m1": 1.0,
+          "W_m2": 1.0,
+          "W_1y": 1.0
+        },
+        "counts_by_bucket": {
+          "W_m1": 11504,
+          "W_m2": 23808,
+          "W_1y": 116352
+        },
+        "weight_sum_by_bucket": {
+          "W_m1": 11504.0,
+          "W_m2": 23808.0,
+          "W_1y": 116352.0
+        },
+        "fit_order_sha256": "d97a7d55fde3a925e719dc9b034188858cbdeee23dfd29b182cfbc8132281dbc",
+        "n_ingested_with_outcome_after_boundary": 0,
+        "max_outcome_close_ms": 1791157500000,
+        "boundary_ms": 1791158400000,
+        "training_windows": [
+          {
+            "name": "W_m1",
+            "start_ms": 1788566400000,
+            "end_ms": 1791158400000,
+            "start_utc": "2026-09-05 00:00:00+00:00",
+            "end_utc": "2026-10-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_m2",
+            "start_ms": 1783209600000,
+            "end_ms": 1788566400000,
+            "start_utc": "2026-07-05 00:00:00+00:00",
+            "end_utc": "2026-09-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_1y",
+            "start_ms": 1757030400000,
+            "end_ms": 1783209600000,
+            "start_utc": "2025-09-05 00:00:00+00:00",
+            "end_utc": "2026-07-05 00:00:00+00:00"
+          }
+        ],
+        "label_cutoff_ms": 1791158400000,
+        "membership_weights_pass": true,
+        "causal_cutoff_pass": true,
+        "pass": true
+      },
+      "steep": {
+        "causal": true,
+        "window_overlap_count": 0,
+        "n_membership_mismatch": 0,
+        "n_weight_mismatch": 0,
+        "weights_by_bucket": {
+          "W_m1": 1.0,
+          "W_m2": 0.25,
+          "W_1y": 0.05
+        },
+        "counts_by_bucket": {
+          "W_m1": 11504,
+          "W_m2": 23808,
+          "W_1y": 116352
+        },
+        "weight_sum_by_bucket": {
+          "W_m1": 11504.0,
+          "W_m2": 5952.0,
+          "W_1y": 5817.6
+        },
+        "fit_order_sha256": "d97a7d55fde3a925e719dc9b034188858cbdeee23dfd29b182cfbc8132281dbc",
+        "n_ingested_with_outcome_after_boundary": 0,
+        "max_outcome_close_ms": 1791157500000,
+        "boundary_ms": 1791158400000,
+        "training_windows": [
+          {
+            "name": "W_m1",
+            "start_ms": 1788566400000,
+            "end_ms": 1791158400000,
+            "start_utc": "2026-09-05 00:00:00+00:00",
+            "end_utc": "2026-10-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_m2",
+            "start_ms": 1783209600000,
+            "end_ms": 1788566400000,
+            "start_utc": "2026-07-05 00:00:00+00:00",
+            "end_utc": "2026-09-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_1y",
+            "start_ms": 1757030400000,
+            "end_ms": 1783209600000,
+            "start_utc": "2025-09-05 00:00:00+00:00",
+            "end_utc": "2026-07-05 00:00:00+00:00"
+          }
+        ],
+        "label_cutoff_ms": 1791158400000,
+        "membership_weights_pass": true,
+        "causal_cutoff_pass": true,
+        "pass": true
+      },
+      "purge300": {
+        "causal": true,
+        "window_overlap_count": 0,
+        "n_membership_mismatch": 0,
+        "n_weight_mismatch": 0,
+        "weights_by_bucket": {
+          "W_m1": 1.0,
+          "W_m2": 0.5,
+          "W_1y": 0.1
+        },
+        "counts_by_bucket": {
+          "W_m1": 10320,
+          "W_m2": 23808,
+          "W_1y": 116352
+        },
+        "weight_sum_by_bucket": {
+          "W_m1": 10320.0,
+          "W_m2": 11904.0,
+          "W_1y": 11635.2
+        },
+        "fit_order_sha256": "0c05d5606914320dad920b1d809ca193b4cdc77d4b6db5bf309939d46b21d88c",
+        "n_ingested_with_outcome_after_boundary": 0,
+        "max_outcome_close_ms": 1790891100000,
+        "boundary_ms": 1791158400000,
+        "training_windows": [
+          {
+            "name": "W_m1",
+            "start_ms": 1788566400000,
+            "end_ms": 1791158400000,
+            "start_utc": "2026-09-05 00:00:00+00:00",
+            "end_utc": "2026-10-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_m2",
+            "start_ms": 1783209600000,
+            "end_ms": 1788566400000,
+            "start_utc": "2026-07-05 00:00:00+00:00",
+            "end_utc": "2026-09-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_1y",
+            "start_ms": 1757030400000,
+            "end_ms": 1783209600000,
+            "start_utc": "2025-09-05 00:00:00+00:00",
+            "end_utc": "2026-07-05 00:00:00+00:00"
+          }
+        ],
+        "label_cutoff_ms": 1790892000000,
+        "membership_weights_pass": true,
+        "causal_cutoff_pass": true,
+        "pass": true
+      },
+      "leaky_diagnostic": {
+        "causal": false,
+        "window_overlap_count": 0,
+        "n_membership_mismatch": 0,
+        "n_weight_mismatch": 0,
+        "weights_by_bucket": {
+          "W_m1": 1.0,
+          "W_m2": 0.5,
+          "W_1y": 0.1
+        },
+        "counts_by_bucket": {
+          "W_m1": 11520,
+          "W_m2": 23808,
+          "W_1y": 116352
+        },
+        "weight_sum_by_bucket": {
+          "W_m1": 11520.0,
+          "W_m2": 11904.0,
+          "W_1y": 11635.2
+        },
+        "fit_order_sha256": "ad9aaa86ac571de58c0ae7bdc3f11f960a0da0bb0e5548d762a266fd732c870a",
+        "n_ingested_with_outcome_after_boundary": 12,
+        "max_outcome_close_ms": 1791161100000,
+        "boundary_ms": 1791158400000,
+        "training_windows": [
+          {
+            "name": "W_m1",
+            "start_ms": 1788566400000,
+            "end_ms": 1791158400000,
+            "start_utc": "2026-09-05 00:00:00+00:00",
+            "end_utc": "2026-10-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_m2",
+            "start_ms": 1783209600000,
+            "end_ms": 1788566400000,
+            "start_utc": "2026-07-05 00:00:00+00:00",
+            "end_utc": "2026-09-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_1y",
+            "start_ms": 1757030400000,
+            "end_ms": 1783209600000,
+            "start_utc": "2025-09-05 00:00:00+00:00",
+            "end_utc": "2026-07-05 00:00:00+00:00"
+          }
+        ],
+        "label_cutoff_ms": null,
+        "membership_weights_pass": true,
+        "causal_cutoff_pass": false,
+        "pass": true
+      },
+      "recency_tp2_market": {
+        "causal": true,
+        "window_overlap_count": 0,
+        "n_membership_mismatch": 0,
+        "n_weight_mismatch": 0,
+        "weights_by_bucket": {
+          "W_m1": 1.0,
+          "W_m2": 0.5,
+          "W_1y": 0.1
+        },
+        "counts_by_bucket": {
+          "W_m1": 11504,
+          "W_m2": 23808,
+          "W_1y": 116352
+        },
+        "weight_sum_by_bucket": {
+          "W_m1": 11504.0,
+          "W_m2": 11904.0,
+          "W_1y": 11635.2
+        },
+        "fit_order_sha256": "d97a7d55fde3a925e719dc9b034188858cbdeee23dfd29b182cfbc8132281dbc",
+        "n_ingested_with_outcome_after_boundary": 0,
+        "max_outcome_close_ms": 1791157500000,
+        "boundary_ms": 1791158400000,
+        "training_windows": [
+          {
+            "name": "W_m1",
+            "start_ms": 1788566400000,
+            "end_ms": 1791158400000,
+            "start_utc": "2026-09-05 00:00:00+00:00",
+            "end_utc": "2026-10-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_m2",
+            "start_ms": 1783209600000,
+            "end_ms": 1788566400000,
+            "start_utc": "2026-07-05 00:00:00+00:00",
+            "end_utc": "2026-09-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_1y",
+            "start_ms": 1757030400000,
+            "end_ms": 1783209600000,
+            "start_utc": "2025-09-05 00:00:00+00:00",
+            "end_utc": "2026-07-05 00:00:00+00:00"
+          }
+        ],
+        "label_cutoff_ms": 1791158400000,
+        "membership_weights_pass": true,
+        "causal_cutoff_pass": true,
+        "pass": true
+      },
+      "uniform_tp2_market": {
+        "causal": true,
+        "window_overlap_count": 0,
+        "n_membership_mismatch": 0,
+        "n_weight_mismatch": 0,
+        "weights_by_bucket": {
+          "W_m1": 1.0,
+          "W_m2": 1.0,
+          "W_1y": 1.0
+        },
+        "counts_by_bucket": {
+          "W_m1": 11504,
+          "W_m2": 23808,
+          "W_1y": 116352
+        },
+        "weight_sum_by_bucket": {
+          "W_m1": 11504.0,
+          "W_m2": 23808.0,
+          "W_1y": 116352.0
+        },
+        "fit_order_sha256": "d97a7d55fde3a925e719dc9b034188858cbdeee23dfd29b182cfbc8132281dbc",
+        "n_ingested_with_outcome_after_boundary": 0,
+        "max_outcome_close_ms": 1791157500000,
+        "boundary_ms": 1791158400000,
+        "training_windows": [
+          {
+            "name": "W_m1",
+            "start_ms": 1788566400000,
+            "end_ms": 1791158400000,
+            "start_utc": "2026-09-05 00:00:00+00:00",
+            "end_utc": "2026-10-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_m2",
+            "start_ms": 1783209600000,
+            "end_ms": 1788566400000,
+            "start_utc": "2026-07-05 00:00:00+00:00",
+            "end_utc": "2026-09-05 00:00:00+00:00"
+          },
+          {
+            "name": "W_1y",
+            "start_ms": 1757030400000,
+            "end_ms": 1783209600000,
+            "start_utc": "2025-09-05 00:00:00+00:00",
+            "end_utc": "2026-07-05 00:00:00+00:00"
+          }
+        ],
+        "label_cutoff_ms": 1791158400000,
+        "membership_weights_pass": true,
+        "causal_cutoff_pass": true,
+        "pass": true
+      }
+    }
+  },
+  "training_ingest_csv": {
+    "file": "training_ingest.csv",
+    "scope": "primary `recency` variant, all ingested rows for R1 and R2",
+    "columns": [
+      "slice",
+      "variant",
+      "symbol",
+      "feature_ts_ms",
+      "outcome_close_ms",
+      "bucket",
+      "weight",
+      "y"
+    ],
+    "note": "other variants: per-bucket counts, weight sums, min/max timestamps, cutoff and sha256 of ingested arrays are recorded in this file and summary.json"
+  },
+  "leaky_diagnostic_note": "leaky_diagnostic uses the literal full three windows ignoring the causal cutoff; it is not an accepted result and its label_maturity_probe failures are expected."
+}

@@ -14,6 +14,14 @@
 - 因子挖掘 62 候选、0 幸存；Credal 风格审计全绿、诚实弃权。没有可核验的 Kaggle SMC 正 EV 方案。
 - **当前策略不具备可投入真实资金的正期望证据。** 上 VPS 仅用于按用户要求部署、观察和后续前向验证；账户余额为 0 时不会开出任何订单。
 
+## 1b. 第二轮新切片测试（2026-08-20 .. 2026-10-20）
+
+- R1 OOS：2 笔、胜率 0%、净 −1,531.94、EV −765.97、95% LCB −1,517.00 → FAIL。
+- R2 OOS：30 笔、胜率 20%、净 −12,774.56、EV −425.82、95% LCB −716.74 → FAIL。
+- R1→R2 OOS 复利约 −14.11%；无 ML 基线同样 FAIL；uniform/steep/purge300/leaky 诊断均未产生可信正 EV。TP2 market 变体在 R2 OOS 仅造成约 −1.90/笔的额外费用拖累。
+- 独立审计 `slices_r2_audit/audit.json` pass=True；发现同 bar TP1+TP2 的 market 模式仍走 maker TP2（模拟器限制，已披露）以及 market 变体 accepted 标志共用问题（非阻断）。
+- 代码：`bybit_lab/branches/rework_slices_r2/`；报告：`docs/SLICES_R2_REPORT_zh.md`。
+
 ## 2. TP2 市价单与 USDT 本位下单
 
 - 回测/消融结论：将 TP2 从 maker 限价改为 taker 市价，胜率不变（0 笔翻转），净 PnL 下降，原因是 2.0→5.5 bps 费用成本；真实世界还缺少限价单未成交的逆向选择收益，因此回测是“市价 TP2 的成本下界”。用户明确要求上线采用“TP2 市价单、快速落袋”，因此 live 版本按此实现，同时记录该成本代价。

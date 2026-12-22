@@ -1,0 +1,1479 @@
+{
+  "audit_utc": "2026-12-22T07:32:16.778141+00:00",
+  "artifacts_dir": "/home/da/桌面/iflow/SMC_Bybit/bybit_lab/artifacts/rework/slices_r2",
+  "pass": true,
+  "core_pass": true,
+  "checks": {
+    "protocol_and_windows": {
+      "pass": true,
+      "details": {
+        "R1": {
+          "pass": true,
+          "diffs": []
+        },
+        "R2": {
+          "pass": true,
+          "diffs": []
+        },
+        "variants": {
+          "pass": true,
+          "diffs": []
+        },
+        "evaluation": {
+          "pass": true,
+          "diffs": []
+        }
+      }
+    },
+    "training_ingest_csv": {
+      "pass": true,
+      "diffs": [],
+      "rows": 303712,
+      "expected_rows": 303712,
+      "leaky_rows_in_primary": 0,
+      "future_outcome_rows_in_primary": 0,
+      "close_at_or_after_cap_rows": 0,
+      "sha256": "f5c3d6a349c4fe78a8fafc4bc5d6a2106afe9f147069cf3146b6b16e149d2028"
+    },
+    "training_metadata_all_variants": {
+      "pass": true,
+      "details": {
+        "R1/recency": {
+          "pass": true,
+          "diffs": [],
+          "n_ingested": 152048,
+          "counts_by_bucket": {
+            "W_m1": 11888,
+            "W_m2": 23424,
+            "W_1y": 116736
+          },
+          "weight_sum_by_bucket": {
+            "W_m1": 11888.0,
+            "W_m2": 11712.0,
+            "W_1y": 11673.6
+          },
+          "fit_order_sha256": "df892c8e8b484427a5a09cba91c332e4210545aab5e582f568ba88378aa66c87",
+          "ingest_sha256": "27e2e2393c81170938724571a8260e408df6aee70aedb1308e68c918bafe242b"
+        },
+        "R1/uniform": {
+          "pass": true,
+          "diffs": [],
+          "n_ingested": 152048,
+          "counts_by_bucket": {
+            "W_m1": 11888,
+            "W_m2": 23424,
+            "W_1y": 116736
+          },
+          "weight_sum_by_bucket": {
+            "W_m1": 11888.0,
+            "W_m2": 23424.0,
+            "W_1y": 116736.0
+          },
+          "fit_order_sha256": "df892c8e8b484427a5a09cba91c332e4210545aab5e582f568ba88378aa66c87",
+          "ingest_sha256": "d2e10760a7afd83d28013bb882875aa43d85d6c9f0f38d1543184c493153f928"
+        },
+        "R1/steep": {
+          "pass": true,
+          "diffs": [],
+          "n_ingested": 152048,
+          "counts_by_bucket": {
+            "W_m1": 11888,
+            "W_m2": 23424,
+            "W_1y": 116736
+          },
+          "weight_sum_by_bucket": {
+            "W_m1": 11888.0,
+            "W_m2": 5856.0,
+            "W_1y": 5836.8
+          },
+          "fit_order_sha256": "df892c8e8b484427a5a09cba91c332e4210545aab5e582f568ba88378aa66c87",
+          "ingest_sha256": "95658c439267ed85ea3197eee1b4a7a18e553bdb44efa1eb49dbb15e0b1f3a4e"
+        },
+        "R1/purge300": {
+          "pass": true,
+          "diffs": [],
+          "n_ingested": 150864,
+          "counts_by_bucket": {
+            "W_m1": 10704,
+            "W_m2": 23424,
+            "W_1y": 116736
+          },
+          "weight_sum_by_bucket": {
+            "W_m1": 10704.0,
+            "W_m2": 11712.0,
+            "W_1y": 11673.6
+          },
+          "fit_order_sha256": "769c174a89dc456579c348137ea868acc20a6feaf653c7417e2ea754e5dcafce",
+          "ingest_sha256": "d7a708797b5e54f75e50a4ddda900738e74824201f57afff5777dcaf725b1fb1"
+        },
+        "R1/leaky_diagnostic": {
+          "pass": true,
+          "diffs": [],
+          "n_ingested": 152064,
+          "counts_by_bucket": {
+            "W_m1": 11904,
+            "W_m2": 23424,
+            "W_1y": 116736
+          },
+          "weight_sum_by_bucket": {
+            "W_m1": 11904.0,
+            "W_m2": 11712.0,
+            "W_1y": 11673.6
+          },
+          "fit_order_sha256": "46cde2ae1d08a32a8ce0a59a4da635c4942f559cbf9c97f34dff894a32f09a8a",
+          "ingest_sha256": "9fa7395ddca5044251adceb31c5ac10ba7e96968faedc9f62680a5e0e0211818"
+        },
+        "R1/no_ml": {
+          "pass": true,
+          "diffs": []
+        },
+        "R1/recency_tp2_market": {
+          "pass": true,
+          "diffs": [],
+          "n_ingested": 152048,
+          "counts_by_bucket": {
+            "W_m1": 11888,
+            "W_m2": 23424,
+            "W_1y": 116736
+          },
+          "weight_sum_by_bucket": {
+            "W_m1": 11888.0,
+            "W_m2": 11712.0,
+            "W_1y": 11673.6
+          },
+          "fit_order_sha256": "df892c8e8b484427a5a09cba91c332e4210545aab5e582f568ba88378aa66c87",
+          "ingest_sha256": "27e2e2393c81170938724571a8260e408df6aee70aedb1308e68c918bafe242b"
+        },
+        "R1/uniform_tp2_market": {
+          "pass": true,
+          "diffs": [],
+          "n_ingested": 152048,
+          "counts_by_bucket": {
+            "W_m1": 11888,
+            "W_m2": 23424,
+            "W_1y": 116736
+          },
+          "weight_sum_by_bucket": {
+            "W_m1": 11888.0,
+            "W_m2": 23424.0,
+            "W_1y": 116736.0
+          },
+          "fit_order_sha256": "df892c8e8b484427a5a09cba91c332e4210545aab5e582f568ba88378aa66c87",
+          "ingest_sha256": "d2e10760a7afd83d28013bb882875aa43d85d6c9f0f38d1543184c493153f928"
+        },
+        "R1/no_ml_tp2_market": {
+          "pass": true,
+          "diffs": []
+        },
+        "R2/recency": {
+          "pass": true,
+          "diffs": [],
+          "n_ingested": 151664,
+          "counts_by_bucket": {
+            "W_m1": 11504,
+            "W_m2": 23808,
+            "W_1y": 116352
+          },
+          "weight_sum_by_bucket": {
+            "W_m1": 11504.0,
+            "W_m2": 11904.0,
+            "W_1y": 11635.2
+          },
+          "fit_order_sha256": "d97a7d55fde3a925e719dc9b034188858cbdeee23dfd29b182cfbc8132281dbc",
+          "ingest_sha256": "d0c9d8a70843c9bbfa4526ef1fe9c730a9fc4001ed719e2d5534a5cfa6003b90"
+        },
+        "R2/uniform": {
+          "pass": true,
+          "diffs": [],
+          "n_ingested": 151664,
+          "counts_by_bucket": {
+            "W_m1": 11504,
+            "W_m2": 23808,
+            "W_1y": 116352
+          },
+          "weight_sum_by_bucket": {
+            "W_m1": 11504.0,
+            "W_m2": 23808.0,
+            "W_1y": 116352.0
+          },
+          "fit_order_sha256": "d97a7d55fde3a925e719dc9b034188858cbdeee23dfd29b182cfbc8132281dbc",
+          "ingest_sha256": "f4f2cbf7ae23e4c7551c262a1a33451f4293e3f26457354c277e75193b92ebe8"
+        },
+        "R2/steep": {
+          "pass": true,
+          "diffs": [],
+          "n_ingested": 151664,
+          "counts_by_bucket": {
+            "W_m1": 11504,
+            "W_m2": 23808,
+            "W_1y": 116352
+          },
+          "weight_sum_by_bucket": {
+            "W_m1": 11504.0,
+            "W_m2": 5952.0,
+            "W_1y": 5817.6
+          },
+          "fit_order_sha256": "d97a7d55fde3a925e719dc9b034188858cbdeee23dfd29b182cfbc8132281dbc",
+          "ingest_sha256": "6cd6468eb56a997e1fe4a44d4dbcedfc270034aeaa23909f7fe62c813313dd1d"
+        },
+        "R2/purge300": {
+          "pass": true,
+          "diffs": [],
+          "n_ingested": 150480,
+          "counts_by_bucket": {
+            "W_m1": 10320,
+            "W_m2": 23808,
+            "W_1y": 116352
+          },
+          "weight_sum_by_bucket": {
+            "W_m1": 10320.0,
+            "W_m2": 11904.0,
+            "W_1y": 11635.2
+          },
+          "fit_order_sha256": "0c05d5606914320dad920b1d809ca193b4cdc77d4b6db5bf309939d46b21d88c",
+          "ingest_sha256": "b84265a70157b481cb94b63494c1acd825286d8793d17db7182d47f54766bb72"
+        },
+        "R2/leaky_diagnostic": {
+          "pass": true,
+          "diffs": [],
+          "n_ingested": 151680,
+          "counts_by_bucket": {
+            "W_m1": 11520,
+            "W_m2": 23808,
+            "W_1y": 116352
+          },
+          "weight_sum_by_bucket": {
+            "W_m1": 11520.0,
+            "W_m2": 11904.0,
+            "W_1y": 11635.2
+          },
+          "fit_order_sha256": "ad9aaa86ac571de58c0ae7bdc3f11f960a0da0bb0e5548d762a266fd732c870a",
+          "ingest_sha256": "ac18514ade78056d01d79a84b6993949d2d786cfd9ebe699eac3e102a7d13495"
+        },
+        "R2/no_ml": {
+          "pass": true,
+          "diffs": []
+        },
+        "R2/recency_tp2_market": {
+          "pass": true,
+          "diffs": [],
+          "n_ingested": 151664,
+          "counts_by_bucket": {
+            "W_m1": 11504,
+            "W_m2": 23808,
+            "W_1y": 116352
+          },
+          "weight_sum_by_bucket": {
+            "W_m1": 11504.0,
+            "W_m2": 11904.0,
+            "W_1y": 11635.2
+          },
+          "fit_order_sha256": "d97a7d55fde3a925e719dc9b034188858cbdeee23dfd29b182cfbc8132281dbc",
+          "ingest_sha256": "d0c9d8a70843c9bbfa4526ef1fe9c730a9fc4001ed719e2d5534a5cfa6003b90"
+        },
+        "R2/uniform_tp2_market": {
+          "pass": true,
+          "diffs": [],
+          "n_ingested": 151664,
+          "counts_by_bucket": {
+            "W_m1": 11504,
+            "W_m2": 23808,
+            "W_1y": 116352
+          },
+          "weight_sum_by_bucket": {
+            "W_m1": 11504.0,
+            "W_m2": 23808.0,
+            "W_1y": 116352.0
+          },
+          "fit_order_sha256": "d97a7d55fde3a925e719dc9b034188858cbdeee23dfd29b182cfbc8132281dbc",
+          "ingest_sha256": "f4f2cbf7ae23e4c7551c262a1a33451f4293e3f26457354c277e75193b92ebe8"
+        },
+        "R2/no_ml_tp2_market": {
+          "pass": true,
+          "diffs": []
+        }
+      }
+    },
+    "label_maturity_probes": {
+      "pass": true,
+      "details": {
+        "R1/recency": {
+          "pass": true,
+          "diffs": []
+        },
+        "R1/uniform": {
+          "pass": true,
+          "diffs": []
+        },
+        "R1/steep": {
+          "pass": true,
+          "diffs": []
+        },
+        "R1/purge300": {
+          "pass": true,
+          "diffs": []
+        },
+        "R1/leaky_diagnostic": {
+          "pass": true,
+          "diffs": []
+        },
+        "R1/recency_tp2_market": {
+          "pass": true,
+          "diffs": []
+        },
+        "R1/uniform_tp2_market": {
+          "pass": true,
+          "diffs": []
+        },
+        "R2/recency": {
+          "pass": true,
+          "diffs": []
+        },
+        "R2/uniform": {
+          "pass": true,
+          "diffs": []
+        },
+        "R2/steep": {
+          "pass": true,
+          "diffs": []
+        },
+        "R2/purge300": {
+          "pass": true,
+          "diffs": []
+        },
+        "R2/leaky_diagnostic": {
+          "pass": true,
+          "diffs": []
+        },
+        "R2/recency_tp2_market": {
+          "pass": true,
+          "diffs": []
+        },
+        "R2/uniform_tp2_market": {
+          "pass": true,
+          "diffs": []
+        }
+      }
+    },
+    "membership_weights_causality_json": {
+      "pass": true,
+      "details": {
+        "R1/recency": {
+          "pass": true,
+          "diffs": []
+        },
+        "R1/uniform": {
+          "pass": true,
+          "diffs": []
+        },
+        "R1/steep": {
+          "pass": true,
+          "diffs": []
+        },
+        "R1/purge300": {
+          "pass": true,
+          "diffs": []
+        },
+        "R1/leaky_diagnostic": {
+          "pass": true,
+          "diffs": []
+        },
+        "R1/recency_tp2_market": {
+          "pass": true,
+          "diffs": []
+        },
+        "R1/uniform_tp2_market": {
+          "pass": true,
+          "diffs": []
+        },
+        "R2/recency": {
+          "pass": true,
+          "diffs": []
+        },
+        "R2/uniform": {
+          "pass": true,
+          "diffs": []
+        },
+        "R2/steep": {
+          "pass": true,
+          "diffs": []
+        },
+        "R2/purge300": {
+          "pass": true,
+          "diffs": []
+        },
+        "R2/leaky_diagnostic": {
+          "pass": true,
+          "diffs": []
+        },
+        "R2/recency_tp2_market": {
+          "pass": true,
+          "diffs": []
+        },
+        "R2/uniform_tp2_market": {
+          "pass": true,
+          "diffs": []
+        }
+      }
+    },
+    "model_fit_order_and_refit": {
+      "pass": true,
+      "details": {
+        "R1/recency": {
+          "pass": true,
+          "diffs": [],
+          "worker_fit": {
+            "shuffle": false,
+            "intercept": [
+              0.646237559963492
+            ],
+            "coef_l2_norm": 1.1434128664528915,
+            "n_iter": 6,
+            "sample_weight_mean": 0.23198989792697042,
+            "sample_weight_min": 0.1,
+            "sample_weight_max": 1.0
+          },
+          "recomputed_fit": {
+            "shuffle": false,
+            "classes": [
+              0,
+              1
+            ],
+            "intercept": [
+              0.646237559963492
+            ],
+            "coef_l2_norm": 1.1434128664528915,
+            "n_iter": 6,
+            "sample_weight_mean": 0.23198989792697042,
+            "sample_weight_min": 0.1,
+            "sample_weight_max": 1.0
+          }
+        },
+        "R1/uniform": {
+          "pass": true,
+          "diffs": [],
+          "worker_fit": {
+            "shuffle": false,
+            "intercept": [
+              0.6296912859439243
+            ],
+            "coef_l2_norm": 1.0460560180668572,
+            "n_iter": 7,
+            "sample_weight_mean": 1.0,
+            "sample_weight_min": 1.0,
+            "sample_weight_max": 1.0
+          },
+          "recomputed_fit": {
+            "shuffle": false,
+            "classes": [
+              0,
+              1
+            ],
+            "intercept": [
+              0.6296912859439243
+            ],
+            "coef_l2_norm": 1.0460560180668572,
+            "n_iter": 7,
+            "sample_weight_mean": 1.0,
+            "sample_weight_min": 1.0,
+            "sample_weight_max": 1.0
+          }
+        },
+        "R1/steep": {
+          "pass": true,
+          "diffs": [],
+          "worker_fit": {
+            "shuffle": false,
+            "intercept": [
+              0.6196003942478507
+            ],
+            "coef_l2_norm": 1.061589551163493,
+            "n_iter": 6,
+            "sample_weight_mean": 0.15508786698937177,
+            "sample_weight_min": 0.05,
+            "sample_weight_max": 1.0
+          },
+          "recomputed_fit": {
+            "shuffle": false,
+            "classes": [
+              0,
+              1
+            ],
+            "intercept": [
+              0.6196003942478507
+            ],
+            "coef_l2_norm": 1.061589551163493,
+            "n_iter": 6,
+            "sample_weight_mean": 0.15508786698937177,
+            "sample_weight_min": 0.05,
+            "sample_weight_max": 1.0
+          }
+        },
+        "R1/purge300": {
+          "pass": true,
+          "diffs": [],
+          "worker_fit": {
+            "shuffle": false,
+            "intercept": [
+              0.16261192694358753
+            ],
+            "coef_l2_norm": 1.4571931305704569,
+            "n_iter": 6,
+            "sample_weight_mean": 0.22596245625198855,
+            "sample_weight_min": 0.1,
+            "sample_weight_max": 1.0
+          },
+          "recomputed_fit": {
+            "shuffle": false,
+            "classes": [
+              0,
+              1
+            ],
+            "intercept": [
+              0.16261192694358753
+            ],
+            "coef_l2_norm": 1.4571931305704569,
+            "n_iter": 6,
+            "sample_weight_mean": 0.22596245625198855,
+            "sample_weight_min": 0.1,
+            "sample_weight_max": 1.0
+          }
+        },
+        "R1/leaky_diagnostic": {
+          "pass": true,
+          "diffs": [],
+          "worker_fit": {
+            "shuffle": false,
+            "intercept": [
+              0.6423671073574344
+            ],
+            "coef_l2_norm": 1.152680092082481,
+            "n_iter": 6,
+            "sample_weight_mean": 0.23207070707070707,
+            "sample_weight_min": 0.1,
+            "sample_weight_max": 1.0
+          },
+          "recomputed_fit": {
+            "shuffle": false,
+            "classes": [
+              0,
+              1
+            ],
+            "intercept": [
+              0.6423671073574344
+            ],
+            "coef_l2_norm": 1.152680092082481,
+            "n_iter": 6,
+            "sample_weight_mean": 0.23207070707070707,
+            "sample_weight_min": 0.1,
+            "sample_weight_max": 1.0
+          }
+        },
+        "R1/recency_tp2_market": {
+          "pass": true,
+          "diffs": [],
+          "worker_fit": {
+            "shuffle": false,
+            "intercept": [
+              0.646237559963492
+            ],
+            "coef_l2_norm": 1.1434128664528915,
+            "n_iter": 6,
+            "sample_weight_mean": 0.23198989792697042,
+            "sample_weight_min": 0.1,
+            "sample_weight_max": 1.0
+          },
+          "recomputed_fit": {
+            "shuffle": false,
+            "classes": [
+              0,
+              1
+            ],
+            "intercept": [
+              0.646237559963492
+            ],
+            "coef_l2_norm": 1.1434128664528915,
+            "n_iter": 6,
+            "sample_weight_mean": 0.23198989792697042,
+            "sample_weight_min": 0.1,
+            "sample_weight_max": 1.0
+          }
+        },
+        "R1/uniform_tp2_market": {
+          "pass": true,
+          "diffs": [],
+          "worker_fit": {
+            "shuffle": false,
+            "intercept": [
+              0.6296912859439243
+            ],
+            "coef_l2_norm": 1.0460560180668572,
+            "n_iter": 7,
+            "sample_weight_mean": 1.0,
+            "sample_weight_min": 1.0,
+            "sample_weight_max": 1.0
+          },
+          "recomputed_fit": {
+            "shuffle": false,
+            "classes": [
+              0,
+              1
+            ],
+            "intercept": [
+              0.6296912859439243
+            ],
+            "coef_l2_norm": 1.0460560180668572,
+            "n_iter": 7,
+            "sample_weight_mean": 1.0,
+            "sample_weight_min": 1.0,
+            "sample_weight_max": 1.0
+          }
+        },
+        "R2/recency": {
+          "pass": true,
+          "diffs": [],
+          "worker_fit": {
+            "shuffle": false,
+            "intercept": [
+              0.8737888675676572
+            ],
+            "coef_l2_norm": 1.0902035431713444,
+            "n_iter": 6,
+            "sample_weight_mean": 0.23105812849456692,
+            "sample_weight_min": 0.1,
+            "sample_weight_max": 1.0
+          },
+          "recomputed_fit": {
+            "shuffle": false,
+            "classes": [
+              0,
+              1
+            ],
+            "intercept": [
+              0.8737888675676572
+            ],
+            "coef_l2_norm": 1.0902035431713444,
+            "n_iter": 6,
+            "sample_weight_mean": 0.23105812849456692,
+            "sample_weight_min": 0.1,
+            "sample_weight_max": 1.0
+          }
+        },
+        "R2/uniform": {
+          "pass": true,
+          "diffs": [],
+          "worker_fit": {
+            "shuffle": false,
+            "intercept": [
+              0.8764490746975867
+            ],
+            "coef_l2_norm": 1.194833262060569,
+            "n_iter": 7,
+            "sample_weight_mean": 1.0,
+            "sample_weight_min": 1.0,
+            "sample_weight_max": 1.0
+          },
+          "recomputed_fit": {
+            "shuffle": false,
+            "classes": [
+              0,
+              1
+            ],
+            "intercept": [
+              0.8764490746975867
+            ],
+            "coef_l2_norm": 1.194833262060569,
+            "n_iter": 7,
+            "sample_weight_mean": 1.0,
+            "sample_weight_min": 1.0,
+            "sample_weight_max": 1.0
+          }
+        },
+        "R2/steep": {
+          "pass": true,
+          "diffs": [],
+          "worker_fit": {
+            "shuffle": false,
+            "intercept": [
+              0.8295897180943109
+            ],
+            "coef_l2_norm": 0.9964595221683318,
+            "n_iter": 6,
+            "sample_weight_mean": 0.15345500580229982,
+            "sample_weight_min": 0.05,
+            "sample_weight_max": 1.0
+          },
+          "recomputed_fit": {
+            "shuffle": false,
+            "classes": [
+              0,
+              1
+            ],
+            "intercept": [
+              0.8295897180943109
+            ],
+            "coef_l2_norm": 0.9964595221683318,
+            "n_iter": 6,
+            "sample_weight_mean": 0.15345500580229982,
+            "sample_weight_min": 0.05,
+            "sample_weight_max": 1.0
+          }
+        },
+        "R2/purge300": {
+          "pass": true,
+          "diffs": [],
+          "worker_fit": {
+            "shuffle": false,
+            "intercept": [
+              0.42989444812990346
+            ],
+            "coef_l2_norm": 1.3538117049319933,
+            "n_iter": 6,
+            "sample_weight_mean": 0.22500797448165868,
+            "sample_weight_min": 0.1,
+            "sample_weight_max": 1.0
+          },
+          "recomputed_fit": {
+            "shuffle": false,
+            "classes": [
+              0,
+              1
+            ],
+            "intercept": [
+              0.42989444812990346
+            ],
+            "coef_l2_norm": 1.3538117049319933,
+            "n_iter": 6,
+            "sample_weight_mean": 0.22500797448165868,
+            "sample_weight_min": 0.1,
+            "sample_weight_max": 1.0
+          }
+        },
+        "R2/leaky_diagnostic": {
+          "pass": true,
+          "diffs": [],
+          "worker_fit": {
+            "shuffle": false,
+            "intercept": [
+              0.8125865405111983
+            ],
+            "coef_l2_norm": 1.1193398274043707,
+            "n_iter": 6,
+            "sample_weight_mean": 0.23113924050632909,
+            "sample_weight_min": 0.1,
+            "sample_weight_max": 1.0
+          },
+          "recomputed_fit": {
+            "shuffle": false,
+            "classes": [
+              0,
+              1
+            ],
+            "intercept": [
+              0.8125865405111983
+            ],
+            "coef_l2_norm": 1.1193398274043707,
+            "n_iter": 6,
+            "sample_weight_mean": 0.23113924050632909,
+            "sample_weight_min": 0.1,
+            "sample_weight_max": 1.0
+          }
+        },
+        "R2/recency_tp2_market": {
+          "pass": true,
+          "diffs": [],
+          "worker_fit": {
+            "shuffle": false,
+            "intercept": [
+              0.8737888675676572
+            ],
+            "coef_l2_norm": 1.0902035431713444,
+            "n_iter": 6,
+            "sample_weight_mean": 0.23105812849456692,
+            "sample_weight_min": 0.1,
+            "sample_weight_max": 1.0
+          },
+          "recomputed_fit": {
+            "shuffle": false,
+            "classes": [
+              0,
+              1
+            ],
+            "intercept": [
+              0.8737888675676572
+            ],
+            "coef_l2_norm": 1.0902035431713444,
+            "n_iter": 6,
+            "sample_weight_mean": 0.23105812849456692,
+            "sample_weight_min": 0.1,
+            "sample_weight_max": 1.0
+          }
+        },
+        "R2/uniform_tp2_market": {
+          "pass": true,
+          "diffs": [],
+          "worker_fit": {
+            "shuffle": false,
+            "intercept": [
+              0.8764490746975867
+            ],
+            "coef_l2_norm": 1.194833262060569,
+            "n_iter": 7,
+            "sample_weight_mean": 1.0,
+            "sample_weight_min": 1.0,
+            "sample_weight_max": 1.0
+          },
+          "recomputed_fit": {
+            "shuffle": false,
+            "classes": [
+              0,
+              1
+            ],
+            "intercept": [
+              0.8764490746975867
+            ],
+            "coef_l2_norm": 1.194833262060569,
+            "n_iter": 7,
+            "sample_weight_mean": 1.0,
+            "sample_weight_min": 1.0,
+            "sample_weight_max": 1.0
+          }
+        }
+      }
+    },
+    "worker_causality_summary": {
+      "pass": true,
+      "summary_flags": {
+        "label_maturity_probe_causal_variants": true,
+        "label_maturity_probe_leaky_expected_fail": {
+          "R1": true,
+          "R2": true
+        },
+        "label_maturity_probe_leaky_max_lead_bars": {
+          "R1": 3.0,
+          "R2": 3.0
+        },
+        "maturity_mutation_selftest": true,
+        "feature_future_mutilation": true,
+        "trade_causality": true,
+        "membership_weights": true,
+        "artifact_consistency": true
+      }
+    },
+    "metrics_recomputed_from_trade_csv": {
+      "pass": true,
+      "n_groups": 59,
+      "failures": {},
+      "note": "profit_factor=inf for purge300 R2 IS is serialized as null in summary.json"
+    },
+    "fees_legs_params_tp2": {
+      "pass": true,
+      "details": {
+        "leg_fee_formula_bad": 0,
+        "leg_maker_flag_by_reason_bad": 0,
+        "TP2_MARKET_maker_or_variant_bad": 0,
+        "TP2_limit_maker_bad": 0,
+        "round_entry_fee_formula_bad": 0,
+        "round_qty_sum_bad": 0,
+        "round_gross_sum_bad": 0,
+        "round_net_formula_bad": 0,
+        "round_legs_string_bad": 0,
+        "round_n_legs_bad": 0,
+        "round_missing_legs": 0,
+        "round_win_flag_bad": 0,
+        "params_hash_and_frozen_bad": [],
+        "tp2_market_diag_diffs": [],
+        "market_tp2_exits": {
+          "no_ml_tp2_market": {
+            "same_bar_maker_TP2": 48,
+            "all_TP2_exits": 66
+          },
+          "recency_tp2_market": {
+            "same_bar_maker_TP2": 9,
+            "all_TP2_exits": 16
+          },
+          "uniform_tp2_market": {
+            "same_bar_maker_TP2": 9,
+            "all_TP2_exits": 16
+          }
+        },
+        "market_tp2_exit_counts": {
+          "no_ml_tp2_market": {
+            "same_bar_maker_TP2": 48,
+            "all_TP2_exits": 66
+          },
+          "recency_tp2_market": {
+            "same_bar_maker_TP2": 9,
+            "all_TP2_exits": 16
+          },
+          "uniform_tp2_market": {
+            "same_bar_maker_TP2": 9,
+            "all_TP2_exits": 16
+          }
+        },
+        "tp2_market_limit_fee_totals": {
+          "maker_tp2_fees_market_variants": 1188.7769275799997,
+          "taker_tp2_fees_market_variants": 1520.34861495
+        }
+      }
+    },
+    "slippage_sensitivity": {
+      "pass": true,
+      "diffs": [],
+      "protocol_slippage": [
+        2.0,
+        5.0
+      ]
+    },
+    "tp2_market_separation": {
+      "pass": true,
+      "diffs": []
+    },
+    "trade_causality_all_variants": {
+      "pass": true,
+      "details": {
+        "recency/R1/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 7
+        },
+        "recency/R1/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 2
+        },
+        "recency/R2/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 35
+        },
+        "recency/R2/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 30
+        },
+        "uniform/R1/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 7
+        },
+        "uniform/R1/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 2
+        },
+        "uniform/R2/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 32
+        },
+        "uniform/R2/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 30
+        },
+        "steep/R1/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 7
+        },
+        "steep/R1/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 2
+        },
+        "steep/R2/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 35
+        },
+        "steep/R2/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 30
+        },
+        "purge300/R1/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 33
+        },
+        "purge300/R1/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 31
+        },
+        "purge300/R2/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 2
+        },
+        "purge300/R2/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 2
+        },
+        "leaky_diagnostic/R1/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 5
+        },
+        "leaky_diagnostic/R1/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 1
+        },
+        "leaky_diagnostic/R2/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 19
+        },
+        "leaky_diagnostic/R2/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 26
+        },
+        "no_ml/R1/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 90
+        },
+        "no_ml/R1/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 73
+        },
+        "no_ml/R2/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 63
+        },
+        "no_ml/R2/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 70
+        },
+        "recency_tp2_market/R1/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 7
+        },
+        "recency_tp2_market/R1/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 2
+        },
+        "recency_tp2_market/R2/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 35
+        },
+        "recency_tp2_market/R2/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 30
+        },
+        "uniform_tp2_market/R1/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 7
+        },
+        "uniform_tp2_market/R1/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 2
+        },
+        "uniform_tp2_market/R2/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 32
+        },
+        "uniform_tp2_market/R2/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 30
+        },
+        "no_ml_tp2_market/R1/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 90
+        },
+        "no_ml_tp2_market/R1/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 73
+        },
+        "no_ml_tp2_market/R2/is": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 63
+        },
+        "no_ml_tp2_market/R2/oos": {
+          "pass": true,
+          "diffs": [],
+          "n_rounds": 70
+        }
+      }
+    },
+    "trade_window_nonoverlap": {
+      "pass": true,
+      "diffs": []
+    },
+    "split_boundaries_and_precheck": {
+      "pass": true,
+      "diffs": [],
+      "precheck_pass": true
+    },
+    "distinct_from_previous_slices": {
+      "pass": true,
+      "diffs": [],
+      "previous_slices": {
+        "S1": [
+          1792454400000,
+          1793836800000,
+          1795132800000
+        ],
+        "S2": [
+          1795132800000,
+          1796428800000,
+          1797724800000
+        ]
+      },
+      "new_slices": {
+        "R1": {
+          "is": [
+            1787184000000,
+            1788566400000
+          ],
+          "oos": [
+            1788566400000,
+            1789862400000
+          ]
+        },
+        "R2": {
+          "is": [
+            1789862400000,
+            1791158400000
+          ],
+          "oos": [
+            1791158400000,
+            1792454400000
+          ]
+        }
+      }
+    },
+    "no_oos_tuning": {
+      "pass": true,
+      "keyword_hits": [],
+      "params_frozen": true,
+      "fit_policy": "one fit per slice per variant, frozen through IS and OOS evaluation; no OOS tuning"
+    }
+  },
+  "discrepancies": [],
+  "findings": [
+    {
+      "id": "TP2_MARKET_SAME_BAR_TP1_TP2_USES_MAKER",
+      "severity": "medium",
+      "summary": "Market TP2 variants still close same-bar TP1+TP2 touches through the pre-TP1 branch as maker TP2 (tp2_fill_mode ignored), so the cost ablation is only partially market.",
+      "evidence": {
+        "market_tp2_exits": {
+          "no_ml_tp2_market": {
+            "same_bar_maker_TP2": 48,
+            "all_TP2_exits": 66
+          },
+          "recency_tp2_market": {
+            "same_bar_maker_TP2": 9,
+            "all_TP2_exits": 16
+          },
+          "uniform_tp2_market": {
+            "same_bar_maker_TP2": 9,
+            "all_TP2_exits": 16
+          }
+        },
+        "fee_gap": {
+          "recency_tp2_market": {
+            "maker_tp2_notional": 1109207.2241,
+            "current_maker_tp2_fees": 221.84144482,
+            "extra_fee_if_all_taker": 388.2225284350001
+          },
+          "uniform_tp2_market": {
+            "maker_tp2_notional": 1133151.0639,
+            "current_maker_tp2_fees": 226.63021278,
+            "extra_fee_if_all_taker": 396.60287236500005
+          },
+          "no_ml_tp2_market": {
+            "maker_tp2_notional": 3701526.3499,
+            "current_maker_tp2_fees": 740.30526998,
+            "extra_fee_if_all_taker": 1295.534222465
+          }
+        },
+        "by_variant_slice_split": {
+          "recency_tp2_market/R1/IS": {
+            "limit_TP2": 1,
+            "market_TP2_MARKET": 2
+          },
+          "recency_tp2_market/R1/OOS": {
+            "limit_TP2": 0,
+            "market_TP2_MARKET": 0
+          },
+          "recency_tp2_market/R2/IS": {
+            "limit_TP2": 6,
+            "market_TP2_MARKET": 3
+          },
+          "recency_tp2_market/R2/OOS": {
+            "limit_TP2": 2,
+            "market_TP2_MARKET": 2
+          }
+        }
+      },
+      "reported_in_limitations": true,
+      "impact": "For recency_tp2_market 9 of 16 TP2 exits across R1/R2 are maker TP2 rather than TP2_MARKET (56%); REPORT calls this 'rare'. The market cost ablation therefore understates the full taker-TP2 cost by the extra_fee_if_all_taker amount."
+    },
+    {
+      "id": "TP2_MARKET_ACCEPTED_FLAG_SHARED",
+      "severity": "low",
+      "summary": "recency_tp2_market (and extra market variants) carry accepted=true like the primary recency baseline; they are separated as ablations and in REPORT but a consumer filtering accepted=true would include them.",
+      "evidence": {
+        "accepted_variants": [
+          "recency",
+          "uniform",
+          "steep",
+          "purge300",
+          "no_ml",
+          "recency_tp2_market",
+          "uniform_tp2_market",
+          "no_ml_tp2_market"
+        ]
+      }
+    }
+  ],
+  "manifest_start": {
+    "REPORT.md": {
+      "size": 21868,
+      "mtime_utc": "2026-12-22T07:24:40.579333+00:00",
+      "sha256": "43df45b79e1a0f33f57349a5ea32f676cc0888241cd6d90c46eeb39ac2a6b132"
+    },
+    "all_trades.csv": {
+      "size": 29960,
+      "mtime_utc": "2026-12-22T07:24:40.260688+00:00",
+      "sha256": "dc3e18d518ad41bff5378fa045c847b3d36b594ddb8557d14c281aaa776b1634"
+    },
+    "causality.json": {
+      "size": 50664,
+      "mtime_utc": "2026-12-22T07:24:40.516380+00:00",
+      "sha256": "79e3a17d97b57a799f61490cc39fe4032b14ef359eee3ebddff9f3d6a2791224"
+    },
+    "legs.csv": {
+      "size": 13836,
+      "mtime_utc": "2026-12-22T07:24:40.260268+00:00",
+      "sha256": "68ac008378a7ef68b460451cc60742c1d4809236b1c698c88e45dc7a96481d74"
+    },
+    "r1_is_trades.csv": {
+      "size": 3236,
+      "mtime_utc": "2026-12-22T07:24:40.242396+00:00",
+      "sha256": "093dbf771fa42f638e0cef41f998863fd0d7602026c816fd225aeb2602adb643"
+    },
+    "r1_oos_trades.csv": {
+      "size": 1122,
+      "mtime_utc": "2026-12-22T07:24:40.242099+00:00",
+      "sha256": "1131b6cef12d8927f3151c362bad499e49704962c7eb3cb8101ef55646a99b3b"
+    },
+    "r2_is_trades.csv": {
+      "size": 14498,
+      "mtime_utc": "2026-12-22T07:24:40.261029+00:00",
+      "sha256": "e54cb279dfe0a5903f11dd8370f2cf089e9e12d8b27caff9c347a5c1e9036812"
+    },
+    "r2_oos_trades.csv": {
+      "size": 12202,
+      "mtime_utc": "2026-12-22T07:24:40.260874+00:00",
+      "sha256": "53e748bc9093783ee6623af5507137a939db59e948a0e845ba57c55739c3bfcf"
+    },
+    "summary.json": {
+      "size": 398968,
+      "mtime_utc": "2026-12-22T07:24:40.579920+00:00",
+      "sha256": "c3cd8d4ded1f3a64a61807f7b3c1fa7879f2a6d7696e10fd75225e8104ebf0c6"
+    },
+    "training_ingest.csv": {
+      "size": 17615364,
+      "mtime_utc": "2026-12-22T07:24:40.242617+00:00",
+      "sha256": "f5c3d6a349c4fe78a8fafc4bc5d6a2106afe9f147069cf3146b6b16e149d2028"
+    },
+    "variant_legs_all.csv": {
+      "size": 223345,
+      "mtime_utc": "2026-12-22T07:24:40.325399+00:00",
+      "sha256": "1363713bbdace36d9f7129454f87f83d5c4c0f7c417da7895b909f66a17206df"
+    },
+    "variant_trades_all.csv": {
+      "size": 437384,
+      "mtime_utc": "2026-12-22T07:24:40.323598+00:00",
+      "sha256": "cf794a4d80887994fccd956c233a6926153afb3fa4ace63001a1472eb29035ef"
+    }
+  },
+  "manifest_end": {
+    "REPORT.md": {
+      "size": 21868,
+      "mtime_utc": "2026-12-22T07:24:40.579333+00:00",
+      "sha256": "43df45b79e1a0f33f57349a5ea32f676cc0888241cd6d90c46eeb39ac2a6b132"
+    },
+    "all_trades.csv": {
+      "size": 29960,
+      "mtime_utc": "2026-12-22T07:24:40.260688+00:00",
+      "sha256": "dc3e18d518ad41bff5378fa045c847b3d36b594ddb8557d14c281aaa776b1634"
+    },
+    "causality.json": {
+      "size": 50664,
+      "mtime_utc": "2026-12-22T07:24:40.516380+00:00",
+      "sha256": "79e3a17d97b57a799f61490cc39fe4032b14ef359eee3ebddff9f3d6a2791224"
+    },
+    "legs.csv": {
+      "size": 13836,
+      "mtime_utc": "2026-12-22T07:24:40.260268+00:00",
+      "sha256": "68ac008378a7ef68b460451cc60742c1d4809236b1c698c88e45dc7a96481d74"
+    },
+    "r1_is_trades.csv": {
+      "size": 3236,
+      "mtime_utc": "2026-12-22T07:24:40.242396+00:00",
+      "sha256": "093dbf771fa42f638e0cef41f998863fd0d7602026c816fd225aeb2602adb643"
+    },
+    "r1_oos_trades.csv": {
+      "size": 1122,
+      "mtime_utc": "2026-12-22T07:24:40.242099+00:00",
+      "sha256": "1131b6cef12d8927f3151c362bad499e49704962c7eb3cb8101ef55646a99b3b"
+    },
+    "r2_is_trades.csv": {
+      "size": 14498,
+      "mtime_utc": "2026-12-22T07:24:40.261029+00:00",
+      "sha256": "e54cb279dfe0a5903f11dd8370f2cf089e9e12d8b27caff9c347a5c1e9036812"
+    },
+    "r2_oos_trades.csv": {
+      "size": 12202,
+      "mtime_utc": "2026-12-22T07:24:40.260874+00:00",
+      "sha256": "53e748bc9093783ee6623af5507137a939db59e948a0e845ba57c55739c3bfcf"
+    },
+    "summary.json": {
+      "size": 398968,
+      "mtime_utc": "2026-12-22T07:24:40.579920+00:00",
+      "sha256": "c3cd8d4ded1f3a64a61807f7b3c1fa7879f2a6d7696e10fd75225e8104ebf0c6"
+    },
+    "training_ingest.csv": {
+      "size": 17615364,
+      "mtime_utc": "2026-12-22T07:24:40.242617+00:00",
+      "sha256": "f5c3d6a349c4fe78a8fafc4bc5d6a2106afe9f147069cf3146b6b16e149d2028"
+    },
+    "variant_legs_all.csv": {
+      "size": 223345,
+      "mtime_utc": "2026-12-22T07:24:40.325399+00:00",
+      "sha256": "1363713bbdace36d9f7129454f87f83d5c4c0f7c417da7895b909f66a17206df"
+    },
+    "variant_trades_all.csv": {
+      "size": 437384,
+      "mtime_utc": "2026-12-22T07:24:40.323598+00:00",
+      "sha256": "cf794a4d80887994fccd956c233a6926153afb3fa4ace63001a1472eb29035ef"
+    }
+  },
+  "protocol": {
+    "slices": {
+      "R1": {
+        "is": {
+          "start_ms": 1787184000000,
+          "end_ms": 1788566400000,
+          "start_utc": "2026-08-20T00:00:00Z",
+          "end_utc": "2026-09-05T00:00:00Z"
+        },
+        "oos": {
+          "start_ms": 1788566400000,
+          "end_ms": 1789862400000,
+          "start_utc": "2026-09-05T00:00:00Z",
+          "end_utc": "2026-09-20T00:00:00Z"
+        }
+      },
+      "R2": {
+        "is": {
+          "start_ms": 1789862400000,
+          "end_ms": 1791158400000,
+          "start_utc": "2026-09-20T00:00:00Z",
+          "end_utc": "2026-10-05T00:00:00Z"
+        },
+        "oos": {
+          "start_ms": 1791158400000,
+          "end_ms": 1792454400000,
+          "start_utc": "2026-10-05T00:00:00Z",
+          "end_utc": "2026-10-20T00:00:00Z"
+        }
+      }
+    },
+    "windows": {
+      "R1": [
+        {
+          "name": "W_m1",
+          "start_ms": 1785888000000,
+          "end_ms": 1788566400000,
+          "start_utc": "2026-08-05T00:00:00Z",
+          "end_utc": "2026-09-05T00:00:00Z"
+        },
+        {
+          "name": "W_m2",
+          "start_ms": 1780617600000,
+          "end_ms": 1785888000000,
+          "start_utc": "2026-06-05T00:00:00Z",
+          "end_utc": "2026-08-05T00:00:00Z"
+        },
+        {
+          "name": "W_1y",
+          "start_ms": 1754352000000,
+          "end_ms": 1780617600000,
+          "start_utc": "2025-08-05T00:00:00Z",
+          "end_utc": "2026-06-05T00:00:00Z"
+        }
+      ],
+      "R2": [
+        {
+          "name": "W_m1",
+          "start_ms": 1788566400000,
+          "end_ms": 1791158400000,
+          "start_utc": "2026-09-05T00:00:00Z",
+          "end_utc": "2026-10-05T00:00:00Z"
+        },
+        {
+          "name": "W_m2",
+          "start_ms": 1783209600000,
+          "end_ms": 1788566400000,
+          "start_utc": "2026-07-05T00:00:00Z",
+          "end_utc": "2026-09-05T00:00:00Z"
+        },
+        {
+          "name": "W_1y",
+          "start_ms": 1757030400000,
+          "end_ms": 1783209600000,
+          "start_utc": "2025-09-05T00:00:00Z",
+          "end_utc": "2026-07-05T00:00:00Z"
+        }
+      ]
+    },
+    "label_cutoff_ms": {
+      "R1": {
+        "primary_purge4": 1788566400000,
+        "purge300": 1788300000000,
+        "decision_bar_cap_ms": 1788562800000
+      },
+      "R2": {
+        "primary_purge4": 1791158400000,
+        "purge300": 1790892000000,
+        "decision_bar_cap_ms": 1791154800000
+      }
+    }
+  },
+  "proven": [
+    "precheck.json: exact UTC window definitions, raw 15m coverage/gaps, maturity mutation selftest, feature future-mutilation (raw + 19 rework features on all 4 symbols including HTF), feature-cache integrity",
+    "training_ingest.csv exact row reconstruction for primary recency (counts/weights/buckets/timestamps/outcomes/y); no leaky/non-primary rows; cutoff/maturity enforced",
+    "all ML variant training counts/weight sums/fit hashes independently reconstructed; causal probes failures=0/max_lead<=0; leaky probe fails and is marked non-accepted",
+    "metrics recomputed from saved IS/OOS trade CSVs and variant_trades_all.csv with smc.metrics.round_metrics; compared to summary.json within 1e-6",
+    "fees, leg reasons, maker/taker flags, entry fee, TP2_MARKET vs limit TP2, frozen params_hash, and slippage sensitivity checked",
+    "trade causality with purge boundary checked for every variant/slice/split; split and R1/R2 non-overlap checked",
+    "evaluation periods checked disjoint (half-open touch at 2026-10-20) from previous slices/ S1/S2",
+    "independent SGD refit from reconstructed features reproduces recorded fit intercept/norm/n_iter and canonical fit_order_sha256"
+  ],
+  "inferred": [
+    "Slippage sensitivity at 2/5 bps is checked from summary config/counts/monotonicity and trade-count stability, not recomputed from raw 2/5bps trade simulations (only 0 bps trade CSVs are saved).",
+    "No-OOS-tuning conclusion is based on frozen params_hash/params values, fixed threshold/model config, and absence of positive OOS tuning text; no runner source was imported or re-executed."
+  ]
+}
