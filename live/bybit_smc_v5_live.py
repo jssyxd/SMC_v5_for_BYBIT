@@ -1893,6 +1893,47 @@ def patch_bybit_zero_balance_wallet() -> None:
     BybitAccountHttpAPI._smc_zero_balance_patched = True
 
 
+def patch_bybit_demo_fee_rate() -> None:
+    """Provide the published Bybit fee schedule when Demo rejects fee-rate.
+
+    Bybit Demo Trading rejects ``/v5/account/fee-rate`` (retCode 10001), while
+    Nautilus 1.221 loads instruments through ``fetch_fee_rate``. Falling back
+    to the documented linear-perpetual maker/taker schedule (2.0 / 5.5 bps)
+    lets the provider build the four instruments without silently using zero
+    fees. The fallback is used only on error or empty responses.
+    """
+    if not NAUTILUS_AVAILABLE:
+        return
+    try:
+        from nautilus_trader.adapters.bybit.http.account import BybitAccountHttpAPI
+        from nautilus_trader.adapters.bybit.schemas.account.fee_rate import BybitFeeRate
+    except Exception:
+        return
+    if getattr(BybitAccountHttpAPI, "_smc_demo_fee_patched", False):
+        return
+    _orig = BybitAccountHttpAPI.fetch_fee_rate
+    _fallback = [
+        BybitFeeRate(symbol="BTCUSDT", takerFeeRate="0.00055", makerFeeRate="0.0002", baseCoin="BTC"),
+        BybitFeeRate(symbol="ETHUSDT", takerFeeRate="0.00055", makerFeeRate="0.0002", baseCoin="ETH"),
+        BybitFeeRate(symbol="SOLUSDT", takerFeeRate="0.00055", makerFeeRate="0.0002", baseCoin="SOL"),
+        BybitFeeRate(symbol="BNBUSDT", takerFeeRate="0.00055", makerFeeRate="0.0002", baseCoin="BNB"),
+    ]
+
+    async def _patched(self, product_type, symbol=None, base_coin=None):
+        try:
+            result = await _orig(self, product_type, symbol=symbol, base_coin=base_coin)
+            if result:
+                return result
+        except Exception as exc:  # noqa: BLE001
+            # Demo rejects fee-rate; fall back to published schedule.
+            if "fee" not in str(exc).lower() and "10001" not in str(exc) and "demo" not in str(exc).lower():
+                raise
+        return list(_fallback)
+
+    BybitAccountHttpAPI.fetch_fee_rate = _patched
+    BybitAccountHttpAPI._smc_demo_fee_patched = True
+
+
 def make_strategy_config(log_dir: Path, demo: bool, base_url: str,
                          flatten_uncertain: bool) -> SMCBybitLiveConfig:
     iids = [nautilus_instrument_id(s) for s in specs.SYMBOLS]
@@ -2088,7 +2129,8 @@ def main(argv=None) -> int:
     log_dir.mkdir(parents=True, exist_ok=True)
     flog = FileLog(log_dir / "strategy.log")
     patch_bybit_zero_balance_wallet()
-    flog.info("zero-balance wallet compatibility patch installed")
+    patch_bybit_demo_fee_rate()
+    flog.info("zero-balance wallet + demo fee-rate compatibility patches installed")
     flog.info(
         f"starting {APP_VERSION} nautilus={nautilus_trader.__version__} "
         f"account_mode={account_mode} bybit_env={bybit_env} sizing={SIZING_MODE_NAME} tp2={TP2_EXECUTION_MODE}"
