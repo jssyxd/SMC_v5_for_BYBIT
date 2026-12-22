@@ -40,6 +40,7 @@ python3 branches/rework_slices_audit/audit.py --phase precheck
 See `docs/DEPLOYMENT_zh.md`. Target dashboard: `http://168.93.224.251/smc/`.
 
 - Strategy: `live/bybit_smc_v5_live.py`
+- Account: Bybit **Demo Trading** (5000 USDT); REST `https://api-demo.bybit.com`, private WS `wss://stream-demo.bybit.com/v5/private`, public market data `wss://stream.bybit.com/v5/public/linear`.
 - Parameters: frozen v5 geometry from `bybit_lab/smc/params.py` (u_max=0.30, c_max=0.30, min_score 60/58, TP1 1.5R 30%, TP2 2.0R 70% market, SL 1.5×ATR/0.5%, risk 1% free equity, 3-loss 48-bar cooldown, max 4 concurrent, entry limit 0.20×ATR valid 3 bars).
 - Sizing: USDT free-equity risk budget → base-asset quantity aligned to Bybit `qtyStep` / `minOrderQty` / `minNotionalValue`; never integer contract count.
 - TP2: market reduce-only order (taker) once TP2 is touched; not a resting limit order.

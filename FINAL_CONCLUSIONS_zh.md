@@ -12,7 +12,7 @@
   - 两切片连续 OOS 复利收益约 −2.81%。无 ML 基线 S1 OOS 78 笔 −11,685.50，S2 OOS 63 笔 +12,268.50。
 - 去泄漏诊断 `leaky_full_windows` 的数学优势属于 lookahead-bias，不能作为策略有效性的证据；标签成熟度探针显示泄漏时 max lead 数千根 bar。
 - 因子挖掘 62 候选、0 幸存；Credal 风格审计全绿、诚实弃权。没有可核验的 Kaggle SMC 正 EV 方案。
-- **当前策略不具备可投入真实资金的正期望证据。** 上 VPS 仅用于按用户要求部署、观察和后续前向验证；账户余额为 0 时不会开出任何订单。
+- **当前策略不具备可投入真实资金的正期望证据。** 上 VPS 按用户要求部署到 Bybit Demo 账户做前向观察与验证。
 
 ## 1b. 第二轮新切片测试（2026-08-20 .. 2026-10-20）
 
@@ -35,9 +35,10 @@
 
 ## 3b. 线上部署状态（2026-12-22 UTC）
 
-- 已部署到 VPS `168.93.224.251` `/opt/smc-v5`：`smc-v5-live.service`（NautilusTrader 1.221.0 + Bybit mainnet）、`smc-v5-snapshot.service`（127.0.0.1:8787）、`nginx /smc/`、`smc-v5-monitor.service`（60s 轮询、12h 周期）。
-- 仪表盘 `http://168.93.224.251/smc/` 在 headless Chromium 中核验通过：标题 `SMC v5 · Bybit 量化监控面板`，显示 MAINNET、零余额仅观察、4 个 symbol READY、TP2 MARKET reduce-only、USDT sizing，runtime heartbeat 正常。
-- Bybit 主网账户 `newnew1` 当前 USDT 钱包余额 0，故服务仅连接/热身/监控，不会下单。实际部署前必须重新评估 NO-GO 研究结论；充值后策略会自动按 USDT 风险预算开始交易。
+- 已部署到 VPS `168.93.224.251` `/opt/smc-v5`：`smc-v5-live.service`（NautilusTrader 1.221.0 + Bybit adapter）、`smc-v5-snapshot.service`（127.0.0.1:8787）、`nginx /smc/`、`smc-v5-monitor.service`（60s 轮询、12h 周期）。
+- 初期主网零余额验证已完成并停止（主网 API key 余额 0）；当前生效配置为 Demo Trading。
+- 按用户优先级指令切换为 Bybit **Demo Trading** 账户：Demo REST 返回 `retCode 0`，USDT 钱包余额 **5000**（权益约 4994.135）；`BYBIT_DEMO=1` / `BYBIT_BASE_URL=https://api-demo.bybit.com`。主网 live 服务已停止。
+- Demo 兼容修复：Nautilus 1.221 Bybit 的 demo 路径会调用 `/v5/asset/coin/query-info`（Demo 返回 10032 不支持）和 `/v5/account/fee-rate`（Demo 返回 10001），以及把公共 WS 指向 `stream-demo`（404）；已在 live 入口分别 patch 货币列表、公开费率回退和公共 WS 指向 `stream.bybit.com`。
 - 已发现并修复：VPS 时钟偏差（chrony + recv_window 10s）、零余额 `coin: []` 导致 Nautilus account state 超时（启动前 monkeypatch 注入 0 USDT 行）、snapshot `/v5/order/realtime` 缺 `settleCoin`、snapshot token 导致公开 dashboard 401。详见 `docs/DEPLOYMENT_zh.md`。
 
 ## 4. 复现与验证

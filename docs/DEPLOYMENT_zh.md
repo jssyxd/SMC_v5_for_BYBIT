@@ -1,6 +1,6 @@
 # VPS 部署（SMC v5 / Bybit）
 
-目标：Debian VPS `root@168.93.224.251`，NautilusTrader 1.221.x，Bybit USDT 永续主网（API key 属于主网账户 `newnew1`，余额 0），dashboard `http://168.93.224.251/smc/`。
+目标：Debian VPS `root@168.93.224.251`，NautilusTrader 1.221.x，Bybit **Demo Trading**（当前 USDT 5000），dashboard `http://168.93.224.251/smc/`。
 
 ## 服务
 
@@ -22,6 +22,8 @@ bash deploy/install_vps.sh
 - 监控至少 12 小时，期间发现 bug 写入 `bugs.jsonl` 并自动重启服务。
 
 ## 实际部署记录（2026-12-22 UTC）
+
+> 初始阶段曾用主网 key（余额 0）验证连通与部署，随后按用户优先级指令切换到 Demo Trading；以下主网零余额条目保留为历史记录，主网服务已停止。
 
 - VPS: `root@168.93.224.251` (Debian 13, `/opt/smc-v5`), repo checked out at `/opt/smc-v5-src`.
 - 代码版本: `8f5b493`（含零余额钱包兼容、10s recv window、order/realtime settleCoin 修复）；随后文档/切片更新到 `ff82bdd`。
@@ -48,3 +50,12 @@ bash deploy/install_vps.sh
   3. Snapshot `RECV_WINDOW` 改为 10000ms，与 live 一致，避免时钟微小抖动导致 10002。
 - 启动日志确认：`Bybit API key authenticated`、`Connected to wss://stream.bybit.com/v5/public/linear`、`Private channel authenticated`、`Connected`、`SMCBybitLiveStrategy: RUNNING`；heartbeat #1 `free_usdt=5000.0000 source=nautilus_account`。
 - 主网 live 服务已停止，不再连接主网账户。
+
+### Demo 最终运行状态（2026-12-22 08:00 UTC）
+
+- Demo 连接已确认：`Bybit API key authenticated`、`Connected to wss://stream.bybit.com/v5/public/linear`、`Connected to wss://stream-demo.bybit.com/v5/private`、`Private channel authenticated`、`Connected`、`SMCBybitLiveStrategy: RUNNING`。
+- Nautilus account balance: 5,000.00 USDT；heartbeat free_usdt=5000.0000 source=nautilus_account；Demo snapshot status `environment=DEMO`, `totalEquity=4994.135`, `zero_balance=false`, `errors={}`。
+- 08:00 UTC 首个 15m 收盘 bar 已进入 `on_bar`：runtime `bars=4`, `last_bar_ts=1797926400000`（2026-12-22 08:00:00Z），4 symbols READY；当前无信号通过（signals=0, entries=0），无持仓/挂单。
+- Dashboard `http://168.93.224.251/smc/` 已在 headless Chromium 复核：DEMO / ONLINE，钱包总权益 4,994.1350，可用 USDT 4,994.1350（钱包 5,000），TP2 MARKET reduce-only，USDT sizing，bars 301，Heartbeat 9；截图 `docs/reports/dashboard_smc_v5_demo.webp`。
+- `smc-v5-monitor.service` 从 2026-12-22 07:43 UTC 起按 60s 轮询，持续 12 小时（至约 19:43 UTC），写入 `monitor.jsonl` / `bugs.jsonl`；修复后健康周期 `bug_count=0`。监控期间记录的历史 bug 均为已修复项（主网零余额钱包、时钟/recv window、snapshot settleCoin、Demo coin-info/fee-rate/public-WS）。
+- 注意：Demo 无公开 `stream-demo` 公共 WS；Nautilus 1.221 默认会给 demo 生成 `wss://stream-demo.bybit.com/v5/public/*` 并 404，故 live 代码在启动前 patch `get_ws_base_url_public` 仅对公共数据回退到 mainnet public WS，私有执行仍走 `stream-demo`。
