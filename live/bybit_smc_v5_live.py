@@ -1969,6 +1969,36 @@ def patch_bybit_demo_coin_info() -> None:
     BybitAssetHttpAPI._smc_demo_coin_patched = True
 
 
+def patch_bybit_demo_public_ws() -> None:
+    """Bybit Demo has no public market-data WS on stream-demo (404).
+
+    Demo REST/private WS use api-demo / stream-demo, but public market data
+    remains on ``wss://stream.bybit.com/v5/public/*``. Nautilus 1.221's URL
+    helper maps demo to stream-demo for public too, causing HTTP 404. Patch the
+    helper before building the node so the public data client uses mainnet
+    public market data while execution stays on Demo.
+    """
+    if not NAUTILUS_AVAILABLE:
+        return
+    try:
+        import nautilus_trader.adapters.bybit.common.urls as bybit_urls
+        import nautilus_trader.adapters.bybit.factories as bybit_factories
+    except Exception:
+        return
+    if getattr(bybit_urls, "_smc_demo_public_ws_patched", False):
+        return
+    _orig = bybit_urls.get_ws_base_url_public
+
+    def _patched(product_type, is_demo, is_testnet):
+        if is_demo and not is_testnet:
+            return _orig(product_type, is_demo=False, is_testnet=False)
+        return _orig(product_type, is_demo=is_demo, is_testnet=is_testnet)
+
+    bybit_urls.get_ws_base_url_public = _patched
+    bybit_factories.get_ws_base_url_public = _patched
+    bybit_urls._smc_demo_public_ws_patched = True
+
+
 def make_strategy_config(log_dir: Path, demo: bool, base_url: str,
                          flatten_uncertain: bool) -> SMCBybitLiveConfig:
     iids = [nautilus_instrument_id(s) for s in specs.SYMBOLS]
@@ -2166,7 +2196,8 @@ def main(argv=None) -> int:
     patch_bybit_zero_balance_wallet()
     patch_bybit_demo_fee_rate()
     patch_bybit_demo_coin_info()
-    flog.info("zero-balance wallet + demo fee-rate/coin-info compatibility patches installed")
+    patch_bybit_demo_public_ws()
+    flog.info("zero-balance wallet + demo fee-rate/coin-info/public-WS compatibility patches installed")
     flog.info(
         f"starting {APP_VERSION} nautilus={nautilus_trader.__version__} "
         f"account_mode={account_mode} bybit_env={bybit_env} sizing={SIZING_MODE_NAME} tp2={TP2_EXECUTION_MODE}"
