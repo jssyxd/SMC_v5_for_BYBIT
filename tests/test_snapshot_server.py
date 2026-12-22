@@ -53,7 +53,7 @@ def test_bybit_sign_matches_hmac_sha256_timestamp_key_recv_window_query():
     ts = "1700000000000"
     key = "test-key"
     secret = "test-secret"
-    recv = "5000"
+    recv = sv.RECV_WINDOW
     query = "accountType=UNIFIED&coin=USDT"
     expected = hmac.new(
         secret.encode(), f"{ts}{key}{recv}{query}".encode(), hashlib.sha256

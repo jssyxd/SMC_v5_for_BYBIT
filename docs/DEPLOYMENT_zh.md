@@ -37,3 +37,14 @@ bash deploy/install_vps.sh
   4. Snapshot bearer token 导致公开只读 dashboard 401；已清空 VPS `SNAPSHOT_TOKEN`（服务只监听 127.0.0.1 并由 nginx 只读代理），公开 dashboard 可访问。
 - 账户状态：Bybit mainnet API key 属于 `newnew1`，当前 USDT 钱包余额 0；因此服务只订阅/热身/监控，不会提交任何挂单或市价单。若后续充值，策略会按 USDT 风险预算自动开始开仓；上线前需重新评估 NO-GO 研究结论。
 - 仪表盘截图：`docs/reports/dashboard_smc_v5.webp`。
+
+## Demo Trading 切换（2026-12-22 07:50 UTC，按用户优先级指令）
+
+- 账户：Bybit **Demo Trading**（用户新提供的 Demo key，`api-demo.bybit.com`），`/v5/account/wallet-balance` `retCode=0`，USDT wallet balance=5000、totalEquity≈4994.135。
+- `/opt/smc-v5/.env` 已切到 `BYBIT_ENV=demo`, `BYBIT_DEMO=1`, `BYBIT_BASE_URL=https://api-demo.bybit.com`；Nautilus `BybitExecClientConfig(demo=True)` 使用 `wss://stream-demo.bybit.com/v5/private`（已认证 Connected），公共行情使用 `wss://stream.bybit.com/v5/public/linear`（Demo 没有公开 `stream-demo` 公共 WS，Nautilus 1.221 默认会 404，已在 live 入口 patch URL helper）。
+- Demo API 额外兼容修复：
+  1. Demo 拒绝 `/v5/asset/coin/query-info`（retCode 10032 "Demo trading are not supported."）导致 Nautilus `BybitInstrumentProvider._load_coins` 失败；启动前 monkeypatch `BybitAssetHttpAPI.fetch_coin_info` 返回 USDT/BTC/ETH/SOL/BNB 内置货币。
+  2. Demo 拒绝 `/v5/account/fee-rate`（retCode 10001，空 retMsg）导致 Nautilus instrument provider 失败；启动前 monkeypatch `BybitAccountHttpAPI.fetch_fee_rate` 回退到 Bybit 公开线性永续费率 maker 2.0 bps / taker 5.5 bps（仅在调用失败或空响应时）。
+  3. Snapshot `RECV_WINDOW` 改为 10000ms，与 live 一致，避免时钟微小抖动导致 10002。
+- 启动日志确认：`Bybit API key authenticated`、`Connected to wss://stream.bybit.com/v5/public/linear`、`Private channel authenticated`、`Connected`、`SMCBybitLiveStrategy: RUNNING`；heartbeat #1 `free_usdt=5000.0000 source=nautilus_account`。
+- 主网 live 服务已停止，不再连接主网账户。
