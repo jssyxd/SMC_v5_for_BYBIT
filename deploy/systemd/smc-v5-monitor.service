@@ -1,0 +1,20 @@
+[Unit]
+Description=SMC v5 12h VPS watchdog/monitor
+After=network-online.target smc-v5-live.service smc-v5-snapshot.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/smc-v5
+EnvironmentFile=-/opt/smc-v5/.env
+ExecStart=/opt/smc-v5/venv/bin/python /opt/smc-v5/deploy/monitor.py --hours 12
+Restart=always
+RestartSec=15
+KillSignal=SIGTERM
+TimeoutStopSec=15
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,21 @@
+[Unit]
+Description=SMC v5 read-only Bybit snapshot API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/smc-v5
+EnvironmentFile=-/opt/smc-v5/.env
+ExecStart=/opt/smc-v5/venv/bin/python /opt/smc-v5/dashboard/snapshot_server.py
+Restart=always
+RestartSec=10
+KillSignal=SIGTERM
+TimeoutStopSec=15
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

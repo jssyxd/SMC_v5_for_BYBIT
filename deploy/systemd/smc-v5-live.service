@@ -1,0 +1,22 @@
+[Unit]
+Description=SMC v5 Bybit live strategy (NautilusTrader 1.221)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/smc-v5
+EnvironmentFile=-/opt/smc-v5/.env
+ExecStart=/opt/smc-v5/venv/bin/python /opt/smc-v5/live/bybit_smc_v5_live.py
+Restart=always
+RestartSec=10
+KillSignal=SIGTERM
+TimeoutStopSec=30
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+PrivateTmp=false
+
+[Install]
+WantedBy=multi-user.target
