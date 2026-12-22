@@ -1349,6 +1349,12 @@ class SMCBybitLiveStrategy(Strategy):
     def on_position_closed(self, event) -> None:
         sym = self.sym_by_iid.get(str(event.instrument_id)) or raw_symbol_from_instrument_id(event.instrument_id)
         self.flog.info(f"POSITION_CLOSED {sym} (reconciliation/platform event)")
+        with self._state_lock:
+            st = self.sym_states.get(sym)
+            if st is not None and st["pos"] is None and st["blocked_uncertain"]:
+                st["blocked_uncertain"] = False
+                self.flog.warning(f"UNBLOCK_UNCERTAIN {sym}: venue position closed while untracked")
+                self._write_state()
 
     def _handle_position_event(self, event, kind: str) -> None:
         sym = self.sym_by_iid.get(str(event.instrument_id)) or raw_symbol_from_instrument_id(event.instrument_id)

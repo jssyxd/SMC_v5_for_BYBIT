@@ -8,6 +8,7 @@ Type=simple
 User=root
 WorkingDirectory=/opt/smc-v5
 EnvironmentFile=-/opt/smc-v5/.env
+ExecStartPre=/opt/smc-v5/venv/bin/python /opt/smc-v5/deploy/patch_nautilus_bybit_demo.py
 ExecStart=/opt/smc-v5/venv/bin/python /opt/smc-v5/live/bybit_smc_v5_live.py
 Restart=always
 RestartSec=10

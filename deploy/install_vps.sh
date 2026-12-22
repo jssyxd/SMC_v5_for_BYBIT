@@ -66,6 +66,10 @@ else
   "$APP_DIR/venv/bin/pip" install -r "$APP_DIR/requirements.txt"
 fi
 "$APP_DIR/venv/bin/python" -c "import nautilus_trader; print('nautilus_trader', nautilus_trader.__version__)"
+# Bybit Demo returns smpGroup as a string; widen Nautilus 1.221's Bybit schema
+# before the live service imports it.
+log "patching Nautilus Bybit Demo order schema"
+"$APP_DIR/venv/bin/python" "$REPO_DIR/deploy/patch_nautilus_bybit_demo.py"
 
 # ---- env file: only from local .env if provided; otherwise template only ----
 if [ -f "$REPO_DIR/.env" ]; then
