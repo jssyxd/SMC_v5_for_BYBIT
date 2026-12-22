@@ -1924,10 +1924,9 @@ def patch_bybit_demo_fee_rate() -> None:
             result = await _orig(self, product_type, symbol=symbol, base_coin=base_coin)
             if result:
                 return result
-        except Exception as exc:  # noqa: BLE001
-            # Demo rejects fee-rate; fall back to published schedule.
-            if "fee" not in str(exc).lower() and "10001" not in str(exc) and "demo" not in str(exc).lower():
-                raise
+        except Exception:  # noqa: BLE001
+            # Demo rejects fee-rate (sometimes with an empty BybitError).
+            pass
         return list(_fallback)
 
     BybitAccountHttpAPI.fetch_fee_rate = _patched
@@ -1958,10 +1957,9 @@ def patch_bybit_demo_coin_info() -> None:
             result = await _orig(self, coin=coin)
             if result:
                 return result
-        except Exception as exc:  # noqa: BLE001
-            msg = str(exc).lower()
-            if "demo" not in msg and "10032" not in msg:
-                raise
+        except Exception:  # noqa: BLE001
+            # Demo rejects coin-info (retCode 10032 or empty BybitError).
+            pass
         return [
             BybitCoinInfo(name=c, coin=c, remainAmount="0", chains=[])
             for c in ("USDT", "BTC", "ETH", "SOL", "BNB")
