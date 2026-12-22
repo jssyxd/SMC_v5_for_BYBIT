@@ -20,3 +20,20 @@ bash deploy/install_vps.sh
 - `.env` 不进入 Git；仅 root 可读（600）。
 - 仪表盘只读；不提供下单接口。
 - 监控至少 12 小时，期间发现 bug 写入 `bugs.jsonl` 并自动重启服务。
+
+## 实际部署记录（2026-12-22 UTC）
+
+- VPS: `root@168.93.224.251` (Debian 13, `/opt/smc-v5`), repo checked out at `/opt/smc-v5-src`.
+- 代码版本: `8f5b493`（含零余额钱包兼容、10s recv window、order/realtime settleCoin 修复）；随后文档/切片更新到 `ff82bdd`。
+- 服务：
+  - `smc-v5-live.service` active，NautilusTrader 1.221.0 + Bybit mainnet adapter；4 symbols 已加载，warmup 300 bars，4/4 features READY，60s heartbeat，runtime_state.json 正常写入。
+  - `smc-v5-snapshot.service` active，`127.0.0.1:8787`；`/health`、`/status`、`/runtime` 返回正常，`errors={}`，账户 `MAINNET / zero_balance=true / totalEquity=0`。
+  - `nginx` active；`http://168.93.224.251/smc/` 返回 200，dashboard 在 headless Chromium 中核验通过（标题 `SMC v5 · Bybit 量化监控面板`，显示 ONLINE、MAINNET、零余额仅观察、TP2 MARKET reduce-only、USDT sizing、4 symbols READY）。
+  - `smc-v5-monitor.service` active，60s 周期，12h 参数，`monitor.jsonl` 持续写入，健康周期 `bug_count=0`。
+- 监控期间发现并修复的真实 bug：
+  1. VPS 时钟比 Bybit 快 ~5s，导致 Bybit 返回 `recv_window`/timestamp 错误；安装 `chrony` 并校时，且将 Nautilus recv window 从 5s 扩到 10s。
+  2. 零余额 UNIFIED 钱包返回 `coin: []`，Nautilus 1.221 Bybit `_update_account_state` 不生成账户状态导致启动 reconciliation 超时；在 live 启动前 monkeypatch `BybitAccountHttpAPI.query_wallet_balance` 注入 0 USDT 余额行。零余额下策略仍跳过开仓（`insufficient_free_equity`）。
+  3. Snapshot `/v5/order/realtime` 缺少 `settleCoin` 参数导致订单查询 10001 错误；已补 `settleCoin=USDT`，`errors` 清空。
+  4. Snapshot bearer token 导致公开只读 dashboard 401；已清空 VPS `SNAPSHOT_TOKEN`（服务只监听 127.0.0.1 并由 nginx 只读代理），公开 dashboard 可访问。
+- 账户状态：Bybit mainnet API key 属于 `newnew1`，当前 USDT 钱包余额 0；因此服务只订阅/热身/监控，不会提交任何挂单或市价单。若后续充值，策略会按 USDT 风险预算自动开始开仓；上线前需重新评估 NO-GO 研究结论。
+- 仪表盘截图：`docs/reports/dashboard_smc_v5.webp`。

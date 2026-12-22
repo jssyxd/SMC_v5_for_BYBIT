@@ -33,6 +33,13 @@
 - `docs/conversations/space_conversation_full.html`：较早的完整 SMC 空间会话归档（已脱敏）。
 - `docs/conversations/legacy_smc_v4/`：SMC v4 会话 HTML/Markdown（已脱敏）。
 
+## 3b. 线上部署状态（2026-12-22 UTC）
+
+- 已部署到 VPS `168.93.224.251` `/opt/smc-v5`：`smc-v5-live.service`（NautilusTrader 1.221.0 + Bybit mainnet）、`smc-v5-snapshot.service`（127.0.0.1:8787）、`nginx /smc/`、`smc-v5-monitor.service`（60s 轮询、12h 周期）。
+- 仪表盘 `http://168.93.224.251/smc/` 在 headless Chromium 中核验通过：标题 `SMC v5 · Bybit 量化监控面板`，显示 MAINNET、零余额仅观察、4 个 symbol READY、TP2 MARKET reduce-only、USDT sizing，runtime heartbeat 正常。
+- Bybit 主网账户 `newnew1` 当前 USDT 钱包余额 0，故服务仅连接/热身/监控，不会下单。实际部署前必须重新评估 NO-GO 研究结论；充值后策略会自动按 USDT 风险预算开始交易。
+- 已发现并修复：VPS 时钟偏差（chrony + recv_window 10s）、零余额 `coin: []` 导致 Nautilus account state 超时（启动前 monkeypatch 注入 0 USDT 行）、snapshot `/v5/order/realtime` 缺 `settleCoin`、snapshot token 导致公开 dashboard 401。详见 `docs/DEPLOYMENT_zh.md`。
+
 ## 4. 复现与验证
 
 - `python3 -m pytest -q bybit_lab/branches/rework_slices/tests/test_protocol.py bybit_lab/branches/rework_slices_ablation/test_ablation.py` → 13 passed。
