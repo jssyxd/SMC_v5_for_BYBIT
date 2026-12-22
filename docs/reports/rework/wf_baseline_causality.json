@@ -1,0 +1,87 @@
+{
+  "artifact_audit": {
+    "dir": "/home/da/桌面/iflow/SMC_Bybit/bybit_lab/artifacts/rework/wf_baseline",
+    "checks": {
+      "summary_exists": true,
+      "IS_trades_exists": true,
+      "IS_metrics_match": {
+        "pass": true,
+        "diffs": {
+          "trades": 0.0,
+          "wins": 0.0,
+          "win_rate": 0.0,
+          "net_pnl": 0.0,
+          "gross_pnl": 1.1641532182693481e-10,
+          "fees": 0.0
+        }
+      },
+      "OOS_trades_exists": true,
+      "OOS_metrics_match": {
+        "pass": true,
+        "diffs": {
+          "trades": 0.0,
+          "wins": 0.0,
+          "win_rate": 0.0,
+          "net_pnl": 1.1641532182693481e-10,
+          "gross_pnl": 5.820766091346741e-11,
+          "fees": 1.1641532182693481e-10
+        }
+      },
+      "gate_threshold_60": true,
+      "blocks_gate_pass": 0
+    },
+    "pass": true
+  },
+  "trade_causality": {
+    "n_rounds": 22596,
+    "failures": [],
+    "n_failures": 0,
+    "pass": true
+  },
+  "feature_causality": {
+    "symbol": "BTCUSDT",
+    "probes": 3,
+    "failures": [],
+    "pass": true
+  },
+  "oos_frozen_params_check": {
+    "pass": true,
+    "n_oos_rounds": 11418,
+    "n_mismatches": 0,
+    "mismatches": [],
+    "note": "every OOS round's params_hash equals its block's IS-selected full params_hash"
+  },
+  "selection_is_only": {
+    "pass": true,
+    "note": "grid params evaluated only inside each block's IS H1 window; OOS window never read for selection"
+  },
+  "purge_boundary_stats": {
+    "purge_4_bars": {
+      "is_rounds_excluded_primary": 36,
+      "oos_rounds_excluded_primary": 76
+    },
+    "purge_300_bars": {
+      "is_rounds_excluded_primary": 2334,
+      "oos_rounds_excluded_primary": 2503
+    }
+  },
+  "purge_boundary_trim_check": {
+    "purge_4_bars": {
+      "n_is_rounds": 11153,
+      "n_oos_rounds": 11357,
+      "n_blocks_failing": 0,
+      "failures": [],
+      "edge_count_diff_vs_touches_boundary_filter": 26,
+      "pass": true
+    },
+    "purge_300_bars": {
+      "n_is_rounds": 8849,
+      "n_oos_rounds": 8919,
+      "n_blocks_failing": 0,
+      "failures": [],
+      "edge_count_diff_vs_touches_boundary_filter": 9,
+      "pass": true
+    }
+  },
+  "pass": true
+}

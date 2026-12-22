@@ -1,0 +1,197 @@
+{
+  "schema_version": "rework_exits_frozen_spec_v1",
+  "created_utc": "2026-12-22",
+  "status": "hypothesis_bundle_not_frozen_truth",
+  "venue_backtest": "BYBIT",
+  "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"],
+  "conflict_resolution": {
+    "summary": "SMC_v4 docs/configs freeze TP1 50% + breakeven-after-TP1; SMC_v5 docs/configs and bybit_lab freeze TP1 30% + TP2 70% + TP1 fallback with NO breakeven stop move. Neither is treated as frozen truth: both exit rules are tested as hypotheses under the same simulator state machine and purged monthly walk-forward protocol.",
+    "v4_claims": [
+      {
+        "path": "/home/da/桌面/iflow/SMC_Bybit/SMC_v4/configs/frozen_params.json",
+        "lines": "15-18",
+        "content": "tp1_r=1.5, tp2_r=2.0, tp1_partial=0.5, breakeven_after_tp1=true"
+      },
+      {
+        "path": "/home/da/桌面/iflow/SMC_Bybit/SMC_v4/docs/LESSONS_TP_FITTING.md",
+        "lines": "35-37",
+        "content": "SL=1.5*ATR14 floor 0.5%; TP1=1.5R closes 50%, remaining stop moved to breakeven; TP2=2.0R closes remainder"
+      },
+      {
+        "path": "/home/da/桌面/iflow/SMC_Bybit/SMC_v4/docs/OPTIMIZATION_LOG.md",
+        "lines": "104-113,132-134",
+        "content": "IF-1b TP1 half + breakeven selected on 161 OKX rounds (58.11% WR, +8,064.34); IF-1a TP1 full rejected (-3,888.38)"
+      },
+      {
+        "path": "/home/da/桌面/iflow/SMC_Bybit/SMC_v4/CHANGELOG.md",
+        "lines": "64-67",
+        "content": "v4.0.0 retained IF-1b TP1 50% + breakeven, rest to TP2"
+      }
+    ],
+    "v5_claims": [
+      {
+        "path": "/home/da/桌面/iflow/SMC_Bybit/SMC_v4/v5/README.md",
+        "lines": "8-18",
+        "content": "TP1 1.5R closes 30% LIMIT; TP2 2.0R closes 70% LIMIT; TP1 fallback MARKET; no breakeven stop move after TP1"
+      },
+      {
+        "path": "/home/da/桌面/iflow/SMC_Bybit/SMC_v4/v5/configs/frozen_params.json",
+        "lines": "16-24",
+        "content": "tp1_partial=0.3, tp2_fraction=0.7, breakeven_after_tp1=false, tp1/tp2 target fill limit, fallback after beyond-TP1 return to TP1"
+      },
+      {
+        "path": "/home/da/桌面/iflow/SMC_Bybit/SMC_v4/CHANGELOG.md",
+        "lines": "6-9",
+        "content": "v5.0.0 switched live exit geometry to target-price TP1 30% / TP2 70% / TP1 fallback, original SL stays, no breakeven move"
+      },
+      {
+        "path": "/home/da/桌面/iflow/SMC_Bybit/bybit_lab/README.md",
+        "lines": "24-26",
+        "content": "Bybit lab frozen geometry: TP1=1.5R (30%), TP2=2.0R (70%), exit policy A"
+      },
+      {
+        "path": "/home/da/桌面/iflow/SMC_Bybit/bybit_lab/smc/params.py",
+        "lines": "25-27,48-49",
+        "content": "tp1_r=1.5, tp2_r=2.0, tp1_fraction=0.30, exit_policy='A', tp2_fill_mode='limit'"
+      }
+    ],
+    "discrepancy_sources": [
+      "SMC_v4/docs/LESSONS_TP_FITTING.md line 36 still states TP1 1.5R close 50% + breakeven as a fixed rule, while SMC_v4/v5/configs/frozen_params.json line 20 sets breakeven_after_tp1=false and line 18 sets tp1_partial=0.3; the lesson doc was not updated when v5 changed geometry.",
+      "SMC_v4/docs/OPTIMIZATION_LOG.md IF-1b evidence comes from a 161-round OKX sample with Nautilus native matching (optimistic TP-first on ties, see docs line 161), not under the purged Bybit monthly WF; its 58.11% WR does not transfer automatically.",
+      "SMC_v4/docs/LESSONS_TP_FITTING.md lines 46-54 define selection/acceptance on net EV and net expectation with IS>=200 / OOS>=50, while bybit_lab/README.md lines 31-33 keep a win-rate>60% gate; this rework uses net EV LCB for acceptance and keeps protocol.win_threshold=0.60 only for audit compatibility.",
+      "Bybit lab params.py has no breakeven_after_tp1 field and no full-TP1 variant switch beyond tp1_fraction; variant hypotheses therefore require the branch-local extension in branches/rework_exits/sim.py, parity-checked against smc/simulator.py."
+    ]
+  },
+  "exit_geometry": {
+    "source": "bybit_lab/smc/params.py:15-36,48-53 + SMC_v4/v5/README.md:8-18",
+    "atr_fast": 14,
+    "atr_slow": 50,
+    "ema_fast": 20,
+    "ema_slow": 50,
+    "ema_trend": 96,
+    "vol_sma": 20,
+    "pullback_mult": 0.5,
+    "entry_offset_atr": 0.2,
+    "max_pending_bars": 3,
+    "sl_atr_mult": 1.5,
+    "sl_floor_pct": 0.005,
+    "tp1_r": 1.5,
+    "tp2_r": 2.0,
+    "tp1_fraction": 0.30,
+    "tp2_fraction": 0.70,
+    "breakeven_after_tp1": false,
+    "tp1_fill": "limit_maker",
+    "tp2_fill": "limit_maker",
+    "fallback_rule": "exit_policy A: after price trades strictly beyond TP1, first return to TP1 closes remaining qty at TP1 with MARKET/taker fill",
+    "intrabar_mode": "conservative",
+    "risk_pct": 0.01,
+    "max_concurrent_positions": 4,
+    "max_loss_streak": 3,
+    "cooldown_bars": 48,
+    "leverage": 3.0,
+    "initial_equity_backtest": 100000.0,
+    "note": "Values above are the baseline v5 hypothesis. Exit variants override only tp1_fraction, exit_policy, breakeven_after_tp1 and tp2_fill_mode."
+  },
+  "exit_variants": {
+    "a_v5A_limit_30_70_noBE": {
+      "description": "v5 current: TP1 30% at 1.5R limit, TP2 70% at 2.0R limit, TP1 fallback to TP1 market, original SL, no breakeven",
+      "tp1_fraction": 0.30,
+      "exit_policy": "A",
+      "breakeven_after_tp1": false,
+      "tp2_fill_mode": "limit"
+    },
+    "b_v4_50_BE": {
+      "description": "v4-style: TP1 50% at 1.5R limit, move remaining stop to breakeven (entry), rest to TP2 2.0R limit, no TP1 fallback",
+      "tp1_fraction": 0.50,
+      "exit_policy": "B",
+      "breakeven_after_tp1": true,
+      "tp2_fill_mode": "limit"
+    },
+    "c_tp1_100_single": {
+      "description": "single TP: 100% closed at TP1 1.5R limit, no TP2 leg",
+      "tp1_fraction": 1.00,
+      "exit_policy": "A",
+      "breakeven_after_tp1": false,
+      "tp2_fill_mode": "limit"
+    },
+    "d_v5A_tp2_market": {
+      "description": "v5 A but TP2 exits use taker/market fills (shared simulator tp2_fill_mode='market'; same-bar TP1+TP2 stays maker as in existing simulator)",
+      "tp1_fraction": 0.30,
+      "exit_policy": "A",
+      "breakeven_after_tp1": false,
+      "tp2_fill_mode": "market"
+    }
+  },
+  "fees": {
+    "venue": "BYBIT",
+    "source": "bybit_lab/smc/specs.py:54-59 + README.md:29-30",
+    "maker_fee_rate_per_side": 0.0002,
+    "taker_fee_rate_per_side": 0.00055,
+    "by_leg": {
+      "entry_limit": {"rate": 0.0002, "maker": true},
+      "tp1_limit": {"rate": 0.0002, "maker": true},
+      "tp2_limit": {"rate": 0.0002, "maker": true},
+      "tp2_market": {"rate": 0.00055, "maker": false},
+      "stop_loss_market": {"rate": 0.00055, "maker": false},
+      "breakeven_stop_market": {"rate": 0.00055, "maker": false},
+      "tp1_fallback_market": {"rate": 0.00055, "maker": false}
+    },
+    "reconciliation": "BYBIT-DEMO-001: maker-only rounds 2.00 bps total; maker+taker SL rounds 3.74-3.76 bps total",
+    "funding": {
+      "available": false,
+      "status": "ABSENT: governed Bybit lake is OHLCV only; no historical funding feed. Funding PnL is excluded from all metrics and is a residual bias (longs pay in positive funding regimes, shorts vice versa)."
+    }
+  },
+  "slippage": {
+    "default_bps": 0.0,
+    "sensitivity_bps": [0, 2, 5],
+    "method": "Adverse price move (1 - direction*slip_bps/1e4) applied only to taker/market fills in close_leg; maker limit fills unchanged. Global to all taker legs (STOP_LOSS, BREAKEVEN, TP1_FALLBACK, TP2_MARKET), not TP2-only. Parity: smc/simulator.py:246-253."
+  },
+  "min_order_constraints": {
+    "bybit": {
+      "source": "bybit_lab/smc/specs.py:31-52",
+      "per_symbol": {
+        "BTCUSDT": {"min_qty": 0.001, "size_increment": 0.001, "min_notional": 5.0, "price_increment": 0.1, "max_qty": 1500.0},
+        "ETHUSDT": {"min_qty": 0.01, "size_increment": 0.01, "min_notional": 5.0, "price_increment": 0.01, "max_qty": 10000.0},
+        "SOLUSDT": {"min_qty": 0.1, "size_increment": 0.1, "min_notional": 5.0, "price_increment": 0.01, "max_qty": 96000.0},
+        "BNBUSDT": {"min_qty": 0.01, "size_increment": 0.01, "min_notional": 5.0, "price_increment": 0.01, "max_qty": 940.0}
+      }
+    },
+    "okx_reference": {
+      "source": "/home/da/桌面/iflow/SMC_Bybit/SMC_v4/v5/configs/okx_instrument_specs.json:16-56",
+      "per_symbol": {
+        "BTC-USDT-SWAP": {"ctVal": 0.01, "minSz": 0.01, "lotSz": 0.01, "min_order_base": 0.0001, "approx_min_order_usdt": 4.54},
+        "ETH-USDT-SWAP": {"ctVal": 0.1, "minSz": 0.01, "lotSz": 0.01, "min_order_base": 0.001, "approx_min_order_usdt": 1.38},
+        "SOL-USDT-SWAP": {"ctVal": 1.0, "minSz": 0.01, "lotSz": 0.01, "min_order_base": 0.01, "approx_min_order_usdt": 0.55},
+        "BNB-USDT-SWAP": {"ctVal": 0.01, "minSz": 1.0, "lotSz": 1.0, "min_order_base": 0.01, "approx_min_order_usdt": 4.35}
+      }
+    },
+    "simulator_current_behavior": {
+      "entry_gate": "smc/simulator.py:566 rejects entry when qty < min_qty or qty*close < min_notional",
+      "split_rule": "smc/simulator.py:144-164 split_exit_qty floors TP1 to size_increment, forces TP1>=min_qty, TP2>=min_qty; if qty cannot be split into two min_qty legs it sets TP1=qty, TP2=0 (silent 100% TP1 degradation). It does NOT check min_notional on TP1/TP2 exit legs.",
+      "live_okx_rule": "SMC_v4/v5/strategy/smc_live_trader_logparams.py:435-455 has the same degradation to TP2=0; :1471-1477 skips an exit leg below minSz without re-versioning."
+    }
+  },
+  "partial_fill_rule": {
+    "modeled": "Bar-level all-or-nothing fills per leg. TP1 and TP2 qty come from deterministic split_exit_qty; no order-book queue, no partial fills, no rejected orders, no missed limit fills modeled.",
+    "leg_min_constraints": "TP1/TP2 legs must each be >= min_qty (Bybit) to be representable; otherwise the simulator silently collapses to 100% TP1 (or 50/50 when only two min_qty lots fit). Bybit min_notional per exit leg is not enforced in the simulator and is quantified separately in min_order_analysis.json."
+  },
+  "restart_idempotency_assumptions": [
+    "Each IS/OOS window starts flat with balance reset to initial_equity=100000 USDT; no positions, pending orders, cooldowns, loss streaks or halt state carry across windows or months.",
+    "Feature warmup uses only bars with close_ms < window start (causal feature cache).",
+    "Monthly retrain selects u_max/c_max/min_score on purged IS only, then freezes parameters for OOS; OOS is evaluated once per variant.",
+    "IS purge boundary: IS window ends at month mid (day 16 00:00 UTC) minus H=4 bars (60 minutes), so no IS outcome/label can touch the OOS boundary.",
+    "Order idempotency, crash recovery, live halt.json and partial-fill reconciliation are not modeled in backtest metrics."
+  ],
+  "protocol": {
+    "monthly_blocks": "2022-01..2026-10 (58 months); IS=H1 days 1-15, OOS=H2 days 16-end",
+    "purge_bars": 4,
+    "purge_definition": "IS windows run [month_start, mid - 4*15m]; OOS windows run [mid, next_month_start]",
+    "selection_objective": "max net_expectancy_wilson_lb on purged IS with >=20 IS trades",
+    "retrainable_params": ["u_max", "c_max", "min_score"],
+    "grid": {"u_max": [0.20, 0.25, 0.30, 0.35, 0.40, 0.45], "c_max": [0.15, 0.20, 0.25, 0.30, 0.35], "min_score": [50.0, 55.0, 60.0, 65.0, 70.0]},
+    "evidence_thresholds": {"min_is_trades": 200, "min_oos_trades": 50},
+    "acceptance": "net_expectancy_wilson_lb > 0 on both IS and OOS, plus evidence thresholds (IS>=200, OOS>=50). Winning rate >60% is NOT the acceptance criterion.",
+    "win_threshold_legacy_for_audit_compat": 0.60
+  }
+}

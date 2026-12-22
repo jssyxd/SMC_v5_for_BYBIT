@@ -1,0 +1,267 @@
+{
+  "feature_shuffle": {
+    "symbol": "BTCUSDT",
+    "probes": 3,
+    "failures": [],
+    "n_failures": 0,
+    "pass": true
+  },
+  "maturity_mutation_selftest": {
+    "leaky": {
+      "n": 222,
+      "failures": [
+        {
+          "decision_ts_ms": 72900000,
+          "outcome_close_ms": 73800000,
+          "lead_ms": 900000,
+          "lead_bars": 1.0
+        },
+        {
+          "decision_ts_ms": 108900000,
+          "outcome_close_ms": 109800000,
+          "lead_ms": 900000,
+          "lead_bars": 1.0
+        },
+        {
+          "decision_ts_ms": 144900000,
+          "outcome_close_ms": 145800000,
+          "lead_ms": 900000,
+          "lead_bars": 1.0
+        }
+      ],
+      "n_failures": 3,
+      "max_lead_ms": 900000.0,
+      "max_lead_bars": 1.0,
+      "pass": false
+    },
+    "correct": {
+      "n": 219,
+      "failures": [],
+      "n_failures": 0,
+      "max_lead_ms": 0.0,
+      "max_lead_bars": 0.0,
+      "pass": true
+    },
+    "leaky_detected": true,
+    "correct_passes": true,
+    "pass": true
+  },
+  "purge_sensitivity_300": {
+    "purge_bars": 300,
+    "horizon": 4,
+    "window": [
+      "2025-03-01",
+      "2025-03-03"
+    ],
+    "warmup_cutoff_ms": 1740520800000,
+    "n_ingested": 7892,
+    "n_warmup_ingested": 6000,
+    "n_step_ingested": 1892,
+    "n_failures": 0,
+    "failures": [],
+    "pass": true
+  },
+  "label_maturity": {
+    "mode": "uniform",
+    "variant": {
+      "name": "direction_uniform_H4_w6000",
+      "horizon": 4,
+      "window": 6000,
+      "threshold": 0.5,
+      "cadence": 16,
+      "label_kind": "direction",
+      "weighting": "uniform",
+      "decay_half_life_days": 30.0,
+      "slice_days": null,
+      "slice_cadences": null,
+      "slice_fit_cap": null
+    },
+    "window": [
+      "2025-03-01",
+      "2025-03-03"
+    ],
+    "purge_bars": 4,
+    "window_start_ms": 1740787200000,
+    "n_warmup_ingested": 6000,
+    "n_step_ingested": 708,
+    "n_ingested_total": 6708,
+    "warmup_gated_candidates": 447412,
+    "warmup_gated_max_outcome_ms": 1740786300000,
+    "max_lead_bars": 0.0,
+    "n_failures": 0,
+    "failures": [],
+    "pass": true
+  },
+  "label_maturity_all": {
+    "uniform": {
+      "mode": "uniform",
+      "variant": {
+        "name": "direction_uniform_H4_w6000",
+        "horizon": 4,
+        "window": 6000,
+        "threshold": 0.5,
+        "cadence": 16,
+        "label_kind": "direction",
+        "weighting": "uniform",
+        "decay_half_life_days": 30.0,
+        "slice_days": null,
+        "slice_cadences": null,
+        "slice_fit_cap": null
+      },
+      "window": [
+        "2025-03-01",
+        "2025-03-03"
+      ],
+      "purge_bars": 4,
+      "window_start_ms": 1740787200000,
+      "n_warmup_ingested": 6000,
+      "n_step_ingested": 708,
+      "n_ingested_total": 6708,
+      "warmup_gated_candidates": 447412,
+      "warmup_gated_max_outcome_ms": 1740786300000,
+      "max_lead_bars": 0.0,
+      "n_failures": 0,
+      "failures": [],
+      "pass": true
+    },
+    "decay": {
+      "mode": "decay",
+      "variant": {
+        "name": "direction_decay_hl30d_H4_w6000",
+        "horizon": 4,
+        "window": 6000,
+        "threshold": 0.5,
+        "cadence": 16,
+        "label_kind": "direction",
+        "weighting": "decay",
+        "decay_half_life_days": 30.0,
+        "slice_days": null,
+        "slice_cadences": null,
+        "slice_fit_cap": null
+      },
+      "window": [
+        "2025-03-01",
+        "2025-03-03"
+      ],
+      "purge_bars": 4,
+      "window_start_ms": 1740787200000,
+      "n_warmup_ingested": 6000,
+      "n_step_ingested": 708,
+      "n_ingested_total": 6708,
+      "warmup_gated_candidates": 447412,
+      "warmup_gated_max_outcome_ms": 1740786300000,
+      "max_lead_bars": 0.0,
+      "n_failures": 0,
+      "failures": [],
+      "pass": true
+    },
+    "slices": {
+      "mode": "slices",
+      "variant": {
+        "name": "direction_slices_1m2m6m24m_H4",
+        "horizon": 4,
+        "window": 6000,
+        "threshold": 0.5,
+        "cadence": 16,
+        "label_kind": "direction",
+        "weighting": "slices",
+        "decay_half_life_days": 30.0,
+        "slice_days": [
+          30,
+          60,
+          180,
+          720
+        ],
+        "slice_cadences": [
+          16,
+          16,
+          96,
+          384
+        ],
+        "slice_fit_cap": 6000
+      },
+      "window": [
+        "2025-03-01",
+        "2025-03-03"
+      ],
+      "purge_bars": 4,
+      "window_start_ms": 1740787200000,
+      "n_warmup_ingested": 276480,
+      "n_step_ingested": 708,
+      "n_ingested_total": 277188,
+      "warmup_gated_candidates": 447412,
+      "warmup_gated_max_outcome_ms": 1740786300000,
+      "max_lead_bars": 0.0,
+      "n_failures": 0,
+      "failures": [],
+      "pass": true
+    }
+  },
+  "trade_causality": {
+    "n_rounds": 14317,
+    "failures": [],
+    "n_failures": 0,
+    "pass": true
+  },
+  "label_alignment": {
+    "primary_label": "A_direction (sign of H=4 forward return)",
+    "outcome_label": "B_outcome (first-touch TP1 vs SL within H=4 bars, conservative same-bar SL, resolved touches only)",
+    "comparison_note": "uniform-weight label A vs B compared on representative 6-month window set; no silent mixing: training label matches evaluation label family per run."
+  },
+  "purge_boundary": {
+    "purge_bars": 4,
+    "horizon": 4,
+    "warmup_rule": "outcome_close_ms < window_start (strict)",
+    "calibration_rule": "outcome_close_ms <= IS_end - purge_bars*BAR_MS",
+    "sensitivity_slow_memory": {
+      "purge_bars": 300,
+      "horizon": 4,
+      "window": [
+        "2025-03-01",
+        "2025-03-03"
+      ],
+      "warmup_cutoff_ms": 1740520800000,
+      "n_ingested": 7892,
+      "n_warmup_ingested": 6000,
+      "n_step_ingested": 1892,
+      "n_failures": 0,
+      "failures": [],
+      "pass": true
+    }
+  },
+  "note": "Instrumented label_maturity_probe records every ingested (decision_ts, outcome_close_ms) through the real warmup+step gate precompute path; asserts failures==0 and max_lead_bars<=0.",
+  "artifact_audit": {
+    "dir": "/home/da/桌面/iflow/SMC_Bybit/bybit_lab/artifacts/rework/online_v2",
+    "checks": {
+      "summary_exists": true,
+      "IS_trades_exists": true,
+      "IS_metrics_match": {
+        "pass": true,
+        "diffs": {
+          "trades": 0.0,
+          "wins": 0.0,
+          "win_rate": 0.0,
+          "net_pnl": 0.0,
+          "gross_pnl": 0.0,
+          "fees": 0.0
+        }
+      },
+      "OOS_trades_exists": true,
+      "OOS_metrics_match": {
+        "pass": true,
+        "diffs": {
+          "trades": 0.0,
+          "wins": 0.0,
+          "win_rate": 0.0,
+          "net_pnl": 0.0,
+          "gross_pnl": 0.0,
+          "fees": 0.0
+        }
+      },
+      "gate_threshold_60": true,
+      "blocks_gate_pass": 0
+    },
+    "pass": true
+  },
+  "pass": true
+}

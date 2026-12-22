@@ -1,0 +1,745 @@
+{
+  "label_maturity_probe": {
+    "n_checked_rows": 333384,
+    "blocks_checked": 58,
+    "cutoff_rule": "close_ms[j+H] <= IS end (= OOS start); label_close_ms[j] == close_ms[j+H]",
+    "horizon_bars": 4,
+    "purge_bars": 4,
+    "failures": 0,
+    "n_failures": 0,
+    "failure_examples": [],
+    "max_lead_bars": 0.0,
+    "min_purge_bars": 4.0,
+    "oos_rows_ingested": 0,
+    "per_block": [
+      {
+        "block": "2022-01",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1642291200000,
+        "oos_start_ms": 1642291200000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2022-02",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1644969600000,
+        "oos_start_ms": 1644969600000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2022-03",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1647388800000,
+        "oos_start_ms": 1647388800000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2022-04",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1650067200000,
+        "oos_start_ms": 1650067200000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2022-05",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1652659200000,
+        "oos_start_ms": 1652659200000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2022-06",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1655337600000,
+        "oos_start_ms": 1655337600000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2022-07",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1657929600000,
+        "oos_start_ms": 1657929600000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2022-08",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1660608000000,
+        "oos_start_ms": 1660608000000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2022-09",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1663286400000,
+        "oos_start_ms": 1663286400000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2022-10",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1665878400000,
+        "oos_start_ms": 1665878400000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2022-11",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1668556800000,
+        "oos_start_ms": 1668556800000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2022-12",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1671148800000,
+        "oos_start_ms": 1671148800000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2023-01",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1673827200000,
+        "oos_start_ms": 1673827200000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2023-02",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1676505600000,
+        "oos_start_ms": 1676505600000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2023-03",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1678924800000,
+        "oos_start_ms": 1678924800000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2023-04",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1681603200000,
+        "oos_start_ms": 1681603200000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2023-05",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1684195200000,
+        "oos_start_ms": 1684195200000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2023-06",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1686873600000,
+        "oos_start_ms": 1686873600000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2023-07",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1689465600000,
+        "oos_start_ms": 1689465600000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2023-08",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1692144000000,
+        "oos_start_ms": 1692144000000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2023-09",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1694822400000,
+        "oos_start_ms": 1694822400000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2023-10",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1697414400000,
+        "oos_start_ms": 1697414400000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2023-11",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1700092800000,
+        "oos_start_ms": 1700092800000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2023-12",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1702684800000,
+        "oos_start_ms": 1702684800000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2024-01",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1705363200000,
+        "oos_start_ms": 1705363200000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2024-02",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1708041600000,
+        "oos_start_ms": 1708041600000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2024-03",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1710547200000,
+        "oos_start_ms": 1710547200000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2024-04",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1713225600000,
+        "oos_start_ms": 1713225600000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2024-05",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1715817600000,
+        "oos_start_ms": 1715817600000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2024-06",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1718496000000,
+        "oos_start_ms": 1718496000000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2024-07",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1721088000000,
+        "oos_start_ms": 1721088000000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2024-08",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1723766400000,
+        "oos_start_ms": 1723766400000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2024-09",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1726444800000,
+        "oos_start_ms": 1726444800000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2024-10",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1729036800000,
+        "oos_start_ms": 1729036800000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2024-11",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1731715200000,
+        "oos_start_ms": 1731715200000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2024-12",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1734307200000,
+        "oos_start_ms": 1734307200000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2025-01",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1736985600000,
+        "oos_start_ms": 1736985600000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2025-02",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1739664000000,
+        "oos_start_ms": 1739664000000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2025-03",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1742083200000,
+        "oos_start_ms": 1742083200000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2025-04",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1744761600000,
+        "oos_start_ms": 1744761600000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2025-05",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1747353600000,
+        "oos_start_ms": 1747353600000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2025-06",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1750032000000,
+        "oos_start_ms": 1750032000000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2025-07",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1752624000000,
+        "oos_start_ms": 1752624000000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2025-08",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1755302400000,
+        "oos_start_ms": 1755302400000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2025-09",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1757980800000,
+        "oos_start_ms": 1757980800000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2025-10",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1760572800000,
+        "oos_start_ms": 1760572800000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2025-11",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1763251200000,
+        "oos_start_ms": 1763251200000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2025-12",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1765843200000,
+        "oos_start_ms": 1765843200000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2026-01",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1768521600000,
+        "oos_start_ms": 1768521600000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2026-02",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1771200000000,
+        "oos_start_ms": 1771200000000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2026-03",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1773619200000,
+        "oos_start_ms": 1773619200000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2026-04",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1776297600000,
+        "oos_start_ms": 1776297600000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2026-05",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1778889600000,
+        "oos_start_ms": 1778889600000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2026-06",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1781568000000,
+        "oos_start_ms": 1781568000000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2026-07",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1784160000000,
+        "oos_start_ms": 1784160000000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2026-08",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1786838400000,
+        "oos_start_ms": 1786838400000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2026-09",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1789516800000,
+        "oos_start_ms": 1789516800000,
+        "purge_bars": 4
+      },
+      {
+        "block": "2026-10",
+        "n_train_rows": 5748,
+        "failures": 0,
+        "max_lead_bars": 0.0,
+        "min_purge_bars": 4.0,
+        "cutoff_ms": 1792108800000,
+        "oos_start_ms": 1792108800000,
+        "purge_bars": 4
+      }
+    ],
+    "pass": true
+  },
+  "feature_mutation_causality": {
+    "symbol": "BTCUSDT",
+    "probes": 3,
+    "failures": [],
+    "n_failures": 0,
+    "pass": true
+  },
+  "feature_mutation_note": "covers branches.wu_e2e.features (feature store reused read-only by rework); cross-asset ret columns are trailing pct_change aggregations",
+  "prediction_invariance": {
+    "symbol": "BTCUSDT",
+    "probe_index": 12000,
+    "n_train": 5000,
+    "n_pred": 6001,
+    "pred_identical": true,
+    "direction_identical": true,
+    "signal_identical": true,
+    "pass": true
+  },
+  "smc_feature_causality": {
+    "symbol": "BTCUSDT",
+    "probes": 3,
+    "failures": [],
+    "pass": true
+  },
+  "smc_feature_mutilation": {
+    "probes": [
+      100,
+      250
+    ],
+    "failures": [],
+    "n_failures": 0,
+    "pass": true
+  },
+  "label_maturity_selftest": {
+    "leaky": {
+      "n": 222,
+      "failures": [
+        {
+          "decision_ts_ms": 72900000,
+          "outcome_close_ms": 73800000,
+          "lead_ms": 900000,
+          "lead_bars": 1.0
+        },
+        {
+          "decision_ts_ms": 108900000,
+          "outcome_close_ms": 109800000,
+          "lead_ms": 900000,
+          "lead_bars": 1.0
+        },
+        {
+          "decision_ts_ms": 144900000,
+          "outcome_close_ms": 145800000,
+          "lead_ms": 900000,
+          "lead_bars": 1.0
+        }
+      ],
+      "n_failures": 3,
+      "max_lead_ms": 900000.0,
+      "max_lead_bars": 1.0,
+      "pass": false
+    },
+    "correct": {
+      "n": 219,
+      "failures": [],
+      "n_failures": 0,
+      "max_lead_ms": 0.0,
+      "max_lead_bars": 0.0,
+      "pass": true
+    },
+    "leaky_detected": true,
+    "correct_passes": true,
+    "pass": true
+  },
+  "incremental_parity": {
+    "symbol": "BTCUSDT",
+    "max_diff": {
+      "score_long": 0.0,
+      "score_short": 0.0,
+      "u": 0.0,
+      "C": 0.0,
+      "atr": 0.0
+    },
+    "pass": true
+  },
+  "trade_causality": {
+    "n_rounds": 30063,
+    "failures": [],
+    "n_failures": 0,
+    "pass": true
+  },
+  "label_b_simulator_alignment": {
+    "n_trades": 30063,
+    "n_resolved_within_max_hold": 29907,
+    "n_unresolved_outside_horizon": 156,
+    "outcome_agreement_pct": 100.0,
+    "win_agreement_pct": 100.0,
+    "full_agreement_pct": 100.0,
+    "n_mismatches": 0,
+    "mismatch_examples": [],
+    "max_hold_bars": 96,
+    "pass": true
+  },
+  "artifact_audit": {
+    "dir": "/home/da/\u684c\u9762/iflow/SMC_Bybit/bybit_lab/artifacts/rework/e2e_v2",
+    "checks": {
+      "summary_exists": true,
+      "IS_trades_exists": true,
+      "IS_metrics_match": {
+        "pass": true,
+        "diffs": {
+          "trades": 0.0,
+          "wins": 0.0,
+          "win_rate": 0.0,
+          "net_pnl": 0.0,
+          "gross_pnl": 9.313225746154785e-10,
+          "fees": 0.0
+        }
+      },
+      "OOS_trades_exists": true,
+      "OOS_metrics_match": {
+        "pass": true,
+        "diffs": {
+          "trades": 0.0,
+          "wins": 0.0,
+          "win_rate": 0.0,
+          "net_pnl": 0.0,
+          "gross_pnl": 2.546585164964199e-11,
+          "fees": 0.0
+        }
+      },
+      "gate_threshold_60": true,
+      "blocks_gate_pass": 0
+    },
+    "pass": true
+  },
+  "pass": true,
+  "pass_detail": {
+    "label_maturity_probe": true,
+    "label_maturity_failures_zero": true,
+    "label_maturity_max_lead_le_zero": true,
+    "feature_mutation_causality": true,
+    "smc_feature_mutilation": true,
+    "label_maturity_selftest": true,
+    "trade_causality": true,
+    "label_b_simulator_alignment": true,
+    "artifact_audit": true
+  }
+}

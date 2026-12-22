@@ -1,0 +1,119 @@
+{
+  "feature_causality": {
+    "symbol": "BTCUSDT",
+    "probes": 2,
+    "failures": [],
+    "pass": true
+  },
+  "incremental_parity": {
+    "symbol": "BTCUSDT",
+    "max_diff": {
+      "score_long": 0.0,
+      "score_short": 0.0,
+      "u": 0.0,
+      "C": 0.0,
+      "atr": 0.0
+    },
+    "pass": true
+  },
+  "trade_causality_headline": {
+    "n_rounds": 4199,
+    "failures": [],
+    "n_failures": 0,
+    "pass": true
+  },
+  "trade_causality_all_variants": {
+    "n_rounds": 16795,
+    "failures": [],
+    "n_failures": 0,
+    "pass": true
+  },
+  "purge_boundary": {
+    "n_records": 16795,
+    "purge_bars": 4,
+    "purge_bars_ms": 3600000,
+    "n_failures": 0,
+    "failures": [],
+    "pass": true
+  },
+  "simulator_parity": {
+    "block": "2022-01",
+    "window": "OOS",
+    "variants": {
+      "a_v5A_limit_30_70_noBE": {
+        "n_rounds": 87,
+        "n_legs": 124,
+        "mismatches": [],
+        "pass": true
+      },
+      "d_v5A_tp2_market": {
+        "n_rounds": 87,
+        "n_legs": 124,
+        "mismatches": [],
+        "pass": true
+      },
+      "c_tp1_100_single": {
+        "n_rounds": 88,
+        "n_legs": 88,
+        "invariant_violations": [],
+        "note": "structural single-TP invariant (qty_tp2=0, one leg, outcome TP1/STOP_LOSS); shared split_exit_qty cannot represent tp1_fraction=1.0",
+        "pass": true
+      }
+    },
+    "pass": true
+  },
+  "be_exit_causality": {
+    "policy": "b_v4_50_BE",
+    "window": "2025-03",
+    "probe_ts_ms": 1742802300000,
+    "n_before": 40,
+    "n_alt_before": 40,
+    "failures": [],
+    "pass": true
+  },
+  "baseline_reproduction": {
+    "pass": true,
+    "diffs": {
+      "trades": 0.0,
+      "win_rate": 0.0,
+      "net_pnl": 0.0,
+      "fees": 0.0,
+      "gross_pnl": 0.0
+    },
+    "note": "variant A OOS (58m, inherited baseline params) vs artifacts/baseline_monthly overall_oos"
+  },
+  "artifact_audit": {
+    "dir": "/home/da/桌面/iflow/SMC_Bybit/bybit_lab/artifacts/rework/exits",
+    "checks": {
+      "summary_exists": true,
+      "IS_trades_exists": true,
+      "IS_metrics_match": {
+        "pass": true,
+        "diffs": {
+          "trades": 0.0,
+          "wins": 0.0,
+          "win_rate": 0.0,
+          "net_pnl": 0.0,
+          "gross_pnl": 0.0,
+          "fees": 0.0
+        }
+      },
+      "OOS_trades_exists": true,
+      "OOS_metrics_match": {
+        "pass": true,
+        "diffs": {
+          "trades": 0.0,
+          "wins": 0.0,
+          "win_rate": 0.0,
+          "net_pnl": 0.0,
+          "gross_pnl": 7.275957614183426e-12,
+          "fees": 0.0
+        }
+      },
+      "gate_threshold_60": true,
+      "blocks_gate_pass": 0
+    },
+    "pass": true
+  },
+  "pass": true
+}

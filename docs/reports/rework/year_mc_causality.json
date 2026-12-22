@@ -1,0 +1,615 @@
+{
+  "feature_causality": {
+    "symbol": "BTCUSDT",
+    "probes": 4,
+    "failures": [],
+    "pass": true
+  },
+  "incremental_parity": {
+    "symbol": "BTCUSDT",
+    "max_diff": {
+      "score_long": 0.0,
+      "score_short": 0.0,
+      "u": 0.0,
+      "C": 0.0,
+      "atr": 0.0
+    },
+    "pass": true
+  },
+  "artifact_audit": {
+    "dir": "/home/da/桌面/iflow/SMC_Bybit/bybit_lab/artifacts/rework/year_mc",
+    "checks": {
+      "summary_exists": true,
+      "IS_trades_exists": true,
+      "IS_metrics_match": {
+        "pass": true,
+        "diffs": {
+          "trades": 0.0,
+          "wins": 0.0,
+          "win_rate": 0.0,
+          "net_pnl": 0.0,
+          "gross_pnl": 0.0,
+          "fees": 0.0
+        }
+      },
+      "OOS_trades_exists": true,
+      "OOS_metrics_match": {
+        "pass": true,
+        "diffs": {
+          "trades": 0.0,
+          "wins": 0.0,
+          "win_rate": 0.0,
+          "net_pnl": 0.0,
+          "gross_pnl": 0.0,
+          "fees": 0.0
+        }
+      },
+      "gate_threshold_60": true,
+      "blocks_gate_pass": 0
+    },
+    "pass": true
+  },
+  "trade_causality_all": {
+    "n_rounds": 80556,
+    "failures": [],
+    "n_failures": 0,
+    "pass": true
+  },
+  "boundary_checks": {
+    "expanding": {
+      "2022": {
+        "is": {
+          "n_rounds": 146,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1640995200000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 5621,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1640995200000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "2023": {
+        "is": {
+          "n_rounds": 5767,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1672531200000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 4843,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1672531200000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "2024": {
+        "is": {
+          "n_rounds": 10612,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1704067200000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 5599,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1704067200000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "2025": {
+        "is": {
+          "n_rounds": 16208,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1735689600000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 5327,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1735689600000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "2026": {
+        "is": {
+          "n_rounds": 21539,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1767225600000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 4894,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1767225600000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      }
+    },
+    "rolling1y": {
+      "2022": {
+        "is": {
+          "n_rounds": 146,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1640995200000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 5621,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1640995200000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "2023": {
+        "is": {
+          "n_rounds": 5620,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1672531200000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 4843,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1672531200000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "2024": {
+        "is": {
+          "n_rounds": 4845,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1704067200000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 5599,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1704067200000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "2025": {
+        "is": {
+          "n_rounds": 5602,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1735689600000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 5329,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1735689600000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      },
+      "2026": {
+        "is": {
+          "n_rounds": 5332,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "is",
+            "boundary_ms": 1767225600000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        },
+        "oos": {
+          "n_rounds": 4892,
+          "failures": [],
+          "n_failures": 0,
+          "pass": true,
+          "purge_boundary": {
+            "split": "oos",
+            "boundary_ms": 1767225600000,
+            "purge_bars": 4,
+            "purge_ms": 3600000
+          }
+        }
+      }
+    },
+    "expanding_clean_2023_2026": {
+      "2023": {
+        "n_rounds": 4843,
+        "failures": [],
+        "n_failures": 0,
+        "pass": true,
+        "purge_boundary": {
+          "split": "oos",
+          "boundary_ms": 1672531200000,
+          "purge_bars": 4,
+          "purge_ms": 3600000
+        }
+      },
+      "2024": {
+        "n_rounds": 5596,
+        "failures": [],
+        "n_failures": 0,
+        "pass": true,
+        "purge_boundary": {
+          "split": "oos",
+          "boundary_ms": 1704067200000,
+          "purge_bars": 4,
+          "purge_ms": 3600000
+        }
+      },
+      "2025": {
+        "n_rounds": 5331,
+        "failures": [],
+        "n_failures": 0,
+        "pass": true,
+        "purge_boundary": {
+          "split": "oos",
+          "boundary_ms": 1735689600000,
+          "purge_bars": 4,
+          "purge_ms": 3600000
+        }
+      },
+      "2026": {
+        "n_rounds": 4895,
+        "failures": [],
+        "n_failures": 0,
+        "pass": true,
+        "purge_boundary": {
+          "split": "oos",
+          "boundary_ms": 1767225600000,
+          "purge_bars": 4,
+          "purge_ms": 3600000
+        }
+      }
+    },
+    "rolling1y_clean_2023_2026": {
+      "2023": {
+        "n_rounds": 4843,
+        "failures": [],
+        "n_failures": 0,
+        "pass": true,
+        "purge_boundary": {
+          "split": "oos",
+          "boundary_ms": 1672531200000,
+          "purge_bars": 4,
+          "purge_ms": 3600000
+        }
+      },
+      "2024": {
+        "n_rounds": 5596,
+        "failures": [],
+        "n_failures": 0,
+        "pass": true,
+        "purge_boundary": {
+          "split": "oos",
+          "boundary_ms": 1704067200000,
+          "purge_bars": 4,
+          "purge_ms": 3600000
+        }
+      },
+      "2025": {
+        "n_rounds": 5333,
+        "failures": [],
+        "n_failures": 0,
+        "pass": true,
+        "purge_boundary": {
+          "split": "oos",
+          "boundary_ms": 1735689600000,
+          "purge_bars": 4,
+          "purge_ms": 3600000
+        }
+      },
+      "2026": {
+        "n_rounds": 4892,
+        "failures": [],
+        "n_failures": 0,
+        "pass": true,
+        "purge_boundary": {
+          "split": "oos",
+          "boundary_ms": 1767225600000,
+          "purge_bars": 4,
+          "purge_ms": 3600000
+        }
+      }
+    }
+  },
+  "window_checks": {
+    "expanding": {
+      "2022": {
+        "pass": true,
+        "checks": {
+          "is_min_entry_ge_is_start": true,
+          "is_max_exit_le_boundary": true,
+          "is_max_exit_le_boundary_minus_purge": true,
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      },
+      "2023": {
+        "pass": true,
+        "checks": {
+          "is_min_entry_ge_is_start": true,
+          "is_max_exit_le_boundary": true,
+          "is_max_exit_le_boundary_minus_purge": true,
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      },
+      "2024": {
+        "pass": true,
+        "checks": {
+          "is_min_entry_ge_is_start": true,
+          "is_max_exit_le_boundary": true,
+          "is_max_exit_le_boundary_minus_purge": true,
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      },
+      "2025": {
+        "pass": true,
+        "checks": {
+          "is_min_entry_ge_is_start": true,
+          "is_max_exit_le_boundary": true,
+          "is_max_exit_le_boundary_minus_purge": true,
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      },
+      "2026": {
+        "pass": true,
+        "checks": {
+          "is_min_entry_ge_is_start": true,
+          "is_max_exit_le_boundary": true,
+          "is_max_exit_le_boundary_minus_purge": true,
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      }
+    },
+    "rolling1y": {
+      "2022": {
+        "pass": true,
+        "checks": {
+          "is_min_entry_ge_is_start": true,
+          "is_max_exit_le_boundary": true,
+          "is_max_exit_le_boundary_minus_purge": true,
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      },
+      "2023": {
+        "pass": true,
+        "checks": {
+          "is_min_entry_ge_is_start": true,
+          "is_max_exit_le_boundary": true,
+          "is_max_exit_le_boundary_minus_purge": true,
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      },
+      "2024": {
+        "pass": true,
+        "checks": {
+          "is_min_entry_ge_is_start": true,
+          "is_max_exit_le_boundary": true,
+          "is_max_exit_le_boundary_minus_purge": true,
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      },
+      "2025": {
+        "pass": true,
+        "checks": {
+          "is_min_entry_ge_is_start": true,
+          "is_max_exit_le_boundary": true,
+          "is_max_exit_le_boundary_minus_purge": true,
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      },
+      "2026": {
+        "pass": true,
+        "checks": {
+          "is_min_entry_ge_is_start": true,
+          "is_max_exit_le_boundary": true,
+          "is_max_exit_le_boundary_minus_purge": true,
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      }
+    },
+    "expanding_clean_2023_2026": {
+      "2023": {
+        "pass": true,
+        "checks": {
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      },
+      "2024": {
+        "pass": true,
+        "checks": {
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      },
+      "2025": {
+        "pass": true,
+        "checks": {
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      },
+      "2026": {
+        "pass": true,
+        "checks": {
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      }
+    },
+    "rolling1y_clean_2023_2026": {
+      "2023": {
+        "pass": true,
+        "checks": {
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      },
+      "2024": {
+        "pass": true,
+        "checks": {
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      },
+      "2025": {
+        "pass": true,
+        "checks": {
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      },
+      "2026": {
+        "pass": true,
+        "checks": {
+          "oos_min_entry_ge_boundary_plus_purge": true,
+          "oos_max_exit_le_oos_end": true
+        }
+      }
+    }
+  },
+  "purging": {
+    "bar_ms": 900000,
+    "primary_purge_bars": 4,
+    "sensitivity_purge_bars": 300,
+    "primary_purge_ms": 3600000,
+    "sensitivity_purge_ms": 270000000
+  },
+  "compounding_scaling_check": {
+    "year": 2024,
+    "mode": "expanding",
+    "params_hash": "e94098fe2723",
+    "window_start_utc": "2024-01-01T01:00:00+00:00",
+    "window_end_utc": "2025-01-01T00:00:00+00:00",
+    "trades_100k": 5596,
+    "trades_200k": 5596,
+    "net_pnl_100k": -17504.350560109815,
+    "net_pnl_200k": -33850.53671605984,
+    "net_pnl_ratio_200k_over_100k": 1.9338356255958962,
+    "avg_qty_ratio_200k_over_100k": 2.0121318208415593,
+    "pass": true,
+    "note": "risk budget = free_equity * risk_pct * batch_weight; doubling initial equity should ~double net PnL and qty (discrete qty/min-notional may change a few trades)"
+  },
+  "boundary_checks_pass": true,
+  "window_checks_pass": true,
+  "pass": true
+}
