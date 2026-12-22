@@ -1934,6 +1934,43 @@ def patch_bybit_demo_fee_rate() -> None:
     BybitAccountHttpAPI._smc_demo_fee_patched = True
 
 
+def patch_bybit_demo_coin_info() -> None:
+    """Fallback for Bybit Demo rejecting ``/v5/asset/coin/query-info``.
+
+    Nautilus 1.221's BybitInstrumentProvider calls ``fetch_coin_info`` before
+    loading instruments. Demo Trading returns retCode 10032 ("Demo trading are
+    not supported.") for that endpoint. USDT and the four base coins are
+    built-in Nautilus currencies, so a minimal fallback list is sufficient.
+    """
+    if not NAUTILUS_AVAILABLE:
+        return
+    try:
+        from nautilus_trader.adapters.bybit.http.asset import BybitAssetHttpAPI
+        from nautilus_trader.adapters.bybit.schemas.asset.coin_info import BybitCoinInfo
+    except Exception:
+        return
+    if getattr(BybitAssetHttpAPI, "_smc_demo_coin_patched", False):
+        return
+    _orig = BybitAssetHttpAPI.fetch_coin_info
+
+    async def _patched(self, coin=None):
+        try:
+            result = await _orig(self, coin=coin)
+            if result:
+                return result
+        except Exception as exc:  # noqa: BLE001
+            msg = str(exc).lower()
+            if "demo" not in msg and "10032" not in msg:
+                raise
+        return [
+            BybitCoinInfo(name=c, coin=c, remainAmount="0", chains=[])
+            for c in ("USDT", "BTC", "ETH", "SOL", "BNB")
+        ]
+
+    BybitAssetHttpAPI.fetch_coin_info = _patched
+    BybitAssetHttpAPI._smc_demo_coin_patched = True
+
+
 def make_strategy_config(log_dir: Path, demo: bool, base_url: str,
                          flatten_uncertain: bool) -> SMCBybitLiveConfig:
     iids = [nautilus_instrument_id(s) for s in specs.SYMBOLS]
@@ -2130,7 +2167,8 @@ def main(argv=None) -> int:
     flog = FileLog(log_dir / "strategy.log")
     patch_bybit_zero_balance_wallet()
     patch_bybit_demo_fee_rate()
-    flog.info("zero-balance wallet + demo fee-rate compatibility patches installed")
+    patch_bybit_demo_coin_info()
+    flog.info("zero-balance wallet + demo fee-rate/coin-info compatibility patches installed")
     flog.info(
         f"starting {APP_VERSION} nautilus={nautilus_trader.__version__} "
         f"account_mode={account_mode} bybit_env={bybit_env} sizing={SIZING_MODE_NAME} tp2={TP2_EXECUTION_MODE}"
