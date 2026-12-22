@@ -252,7 +252,7 @@ def build_status() -> dict:
                                     {"category": "linear", "settleCoin": "USDT", "limit": "200"},
                                     errors, "positions")
     orders_raw = _fetch_optional("/v5/order/realtime",
-                                 {"category": "linear", "openOnly": "0", "limit": "50"},
+                                 {"category": "linear", "settleCoin": "USDT", "openOnly": "0", "limit": "50"},
                                  errors, "orders")
     fills_raw = _fetch_optional("/v5/execution/list",
                                 {"category": "linear", "limit": "50"}, errors, "fills")

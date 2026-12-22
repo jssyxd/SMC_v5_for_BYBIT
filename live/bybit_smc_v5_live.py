@@ -1818,6 +1818,7 @@ def build_node_config(api_key: str, api_secret: str, demo: bool, log_dir: Path,
         instrument_provider=provider_cfg,
         routing=routing,
         bars_timestamp_on_close=True,
+        recv_window_ms=10_000,
     )
     exec_kwargs = dict(
         api_key=api_key,
@@ -1828,6 +1829,7 @@ def build_node_config(api_key: str, api_secret: str, demo: bool, log_dir: Path,
         instrument_provider=provider_cfg,
         routing=routing,
         use_gtd=False,
+        recv_window_ms=10_000,
     )
     if demo:
         # Bybit demo private/trade WS endpoints; factory uses testnet flag only.
@@ -1851,6 +1853,44 @@ def build_node_config(api_key: str, api_secret: str, demo: bool, log_dir: Path,
             open_check_interval_secs=10.0,
         ),
     )
+
+
+def patch_bybit_zero_balance_wallet() -> None:
+    """Make Nautilus Bybit tolerate an empty UNIFIED wallet.
+
+    A mainnet account with zero equity returns ``coin: []`` from
+    ``/v5/account/wallet-balance``. Nautilus 1.221's
+    ``BybitExecutionClient._update_account_state`` then emits no account state
+    and startup reconciliation times out. Inject a zero USDT balance row so the
+    engine can reconcile (and our strategy still skips orders because free=0).
+    """
+    if not NAUTILUS_AVAILABLE:
+        return
+    try:
+        from nautilus_trader.adapters.bybit.http.account import BybitAccountHttpAPI
+        from nautilus_trader.adapters.bybit.schemas.account.balance import BybitCoinBalance
+    except Exception:
+        return
+    if getattr(BybitAccountHttpAPI, "_smc_zero_balance_patched", False):
+        return
+    _orig = BybitAccountHttpAPI.query_wallet_balance
+
+    async def _patched(self, coin=None):
+        balances, ts_event = await _orig(self, coin=coin)
+        for wallet in balances or []:
+            if not getattr(wallet, "coin", None):
+                wallet.coin = [BybitCoinBalance(
+                    availableToBorrow="0", bonus="0", accruedInterest="0",
+                    availableToWithdraw="0", totalOrderIM="0", equity="0",
+                    usdValue="0", borrowAmount="0", totalPositionMM="0",
+                    totalPositionIM="0", walletBalance="0", unrealisedPnl="0",
+                    cumRealisedPnl="0", locked="0", collateralSwitch=False,
+                    marginCollateral=False, coin="USDT",
+                )]
+        return balances, ts_event
+
+    BybitAccountHttpAPI.query_wallet_balance = _patched
+    BybitAccountHttpAPI._smc_zero_balance_patched = True
 
 
 def make_strategy_config(log_dir: Path, demo: bool, base_url: str,
@@ -2047,6 +2087,8 @@ def main(argv=None) -> int:
         return 2
     log_dir.mkdir(parents=True, exist_ok=True)
     flog = FileLog(log_dir / "strategy.log")
+    patch_bybit_zero_balance_wallet()
+    flog.info("zero-balance wallet compatibility patch installed")
     flog.info(
         f"starting {APP_VERSION} nautilus={nautilus_trader.__version__} "
         f"account_mode={account_mode} bybit_env={bybit_env} sizing={SIZING_MODE_NAME} tp2={TP2_EXECUTION_MODE}"
