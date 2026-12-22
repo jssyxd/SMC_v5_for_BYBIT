@@ -16,6 +16,7 @@ Keep the Bybit SMC v5 port continuously re-evaluated as new Bybit data arrives, 
      `gh workflow run autoresearch.yml --ref autoresearch -f lookback_days=760`;
   2. later merge only the workflow into `main` if the no-touch constraint is lifted.
 - Cron `*/3` in days-of-month is approximate across month boundaries; an external 72h timer is the exact implementation.
+- Hosted-runner network finding (verified): GitHub `ubuntu-latest` received HTTP 403 from `api.bybit.com`; the workflow therefore marks refresh failure as a warning, skips the full benchmark, and reports the blocked notice. Run with `runner_label=self-hosted` on a Bybit-accessible runner (Korea VPS) or set `BYBIT_PUBLIC_BASE_URL` to an allowed Bybit API base to execute the full rolling walk-forward.
 
 ## 3. Data refresh (Bybit only)
 

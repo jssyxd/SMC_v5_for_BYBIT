@@ -31,6 +31,8 @@ Research-only branch for the Bybit SMC v5 port. `main` stays untouched.
 gh workflow run autoresearch.yml --ref autoresearch -f lookback_days=760
 ```
 
+- Network note: GitHub-hosted runners received **HTTP 403** from `api.bybit.com` in verification. The workflow keeps static validation green and reports the blocked refresh; for a full walk-forward run use `-f runner_label=self-hosted` on a runner with Bybit access (e.g. Korea VPS) or set repository variable `BYBIT_PUBLIC_BASE_URL` to an allowed Bybit API base. Local/VPS run: `bash autoresearch/autoresearch.sh`.
+
 ## Local / oh-my-pi autoresearch loop
 
 ```bash

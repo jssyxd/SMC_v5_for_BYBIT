@@ -21,6 +21,10 @@ on:
         description: 'Set true to refresh data only (debug)'
         required: false
         default: 'false'
+      runner_label:
+        description: 'Runner label; use a self-hosted runner with Bybit access if hosted gets 403'
+        required: false
+        default: 'ubuntu-latest'
 
 concurrency:
   group: autoresearch-${{ github.ref }}
@@ -48,7 +52,7 @@ jobs:
   walkforward:
     needs: validate
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/autoresearch')
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.inputs.runner_label || 'ubuntu-latest' }}
     timeout-minutes: 90
     env:
       BYBIT_DATA_ROOT: ${{ github.workspace }}/.cache/bybit_perpetuals
@@ -61,6 +65,7 @@ jobs:
       BYBIT_DEMO_CSV: ${{ github.workspace }}/autoresearch/BYBIT-DEMO-001_trades.csv
       OKX_LIVE_CSV: ${{ github.workspace }}/.cache/none_okx_live.csv
       OKX_DEMO_CSV: ${{ github.workspace }}/.cache/none_okx_demo.csv
+      BYBIT_PUBLIC_BASE_URL: ${{ vars.BYBIT_PUBLIC_BASE_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -78,16 +83,40 @@ jobs:
           restore-keys: |
             bybit-15m-v1-
       - name: Refresh Bybit 15m data (BTC/ETH/SOL/BNB only)
+        id: refresh
+        continue-on-error: true
         run: |
           DAYS="${{ github.event.inputs.lookback_days || '760' }}"
           python autoresearch/scripts/refresh_bybit_data.py --days "$DAYS" --out "$BYBIT_DATA_ROOT"
+      - name: Check refreshed data availability
+        id: data
+        run: |
+          if [ -f "$BYBIT_DATA_ROOT/refresh_summary.json" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Bybit public data refresh failed (hosted runners may receive HTTP 403). Use runner_label=self-hosted with Bybit access or set repository variable BYBIT_PUBLIC_BASE_URL to an allowed API base."
+          fi
       - name: Run causal benchmark / rolling walk-forward
-        if: ${{ github.event.inputs.skip_benchmark != 'true' }}
+        if: ${{ steps.data.outputs.ready == 'true' && github.event.inputs.skip_benchmark != 'true' }}
         run: |
           set -o pipefail
           bash autoresearch/autoresearch.sh | tee autoresearch_metrics.txt
+      - name: Publish refresh-blocked notice
+        if: ${{ steps.data.outputs.ready != 'true' }}
+        run: |
+          {
+            echo '## Bybit data refresh blocked on this runner'
+            echo ''
+            echo 'Hosted GitHub runners received HTTP 403 from `api.bybit.com` during verification. Static validation passed; full rolling walk-forward was skipped.'
+            echo ''
+            echo 'To run the full 3-day walk-forward:'
+            echo '- dispatch with `runner_label=self-hosted` on a runner with Bybit access (e.g. the Korea VPS), or'
+            echo '- set repository variable `BYBIT_PUBLIC_BASE_URL` to an allowed Bybit API base/mirror.'
+            echo '- or run locally / on VPS: `bash autoresearch/autoresearch.sh`.'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Publish metrics to job summary
-        if: ${{ github.event.inputs.skip_benchmark != 'true' && hashFiles('autoresearch_metrics.txt') != '' }}
+        if: ${{ hashFiles('autoresearch_metrics.txt') != '' }}
         run: |
           {
             echo '## SMC v5 Bybit autoresearch metrics'

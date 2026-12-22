@@ -164,7 +164,8 @@ def main() -> int:
     ap.add_argument("--out", default=os.environ.get("BYBIT_DATA_ROOT", "data/bybit_perpetuals"))
     ap.add_argument("--days", type=int, default=760)
     ap.add_argument("--symbols", default=",".join(SYMBOLS))
-    ap.add_argument("--base-url", default=DEFAULT_BASE_URL)
+    ap.add_argument("--base-url",
+                    default=os.environ.get("BYBIT_PUBLIC_BASE_URL") or DEFAULT_BASE_URL)
     ap.add_argument("--sleep", type=float, default=0.08)
     args = ap.parse_args()
     symbols = [s.strip().upper() for s in args.symbols.split(",") if s.strip()]
