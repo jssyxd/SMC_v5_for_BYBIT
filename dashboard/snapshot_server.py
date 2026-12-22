@@ -40,7 +40,7 @@ BASE_URL = (
     os.environ.get("BYBIT_BASE_URL", "").strip()
     or ("https://api-demo.bybit.com" if DEMO else "https://api.bybit.com")
 )
-RECV_WINDOW = "5000"
+RECV_WINDOW = "10000"
 CACHE_TTL = 2.0
 _HTTP_TIMEOUT = 12.0
 _STATUS_LOCK = threading.Lock()
