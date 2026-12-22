@@ -193,6 +193,7 @@ def main() -> int:
     ap.add_argument("--session", type=Path, default=None)
     ap.add_argument("--out", type=Path, default=WORKSPACE / "session_2026-12-22.html")
     ap.add_argument("--title", default="SMC_v5_for_BYBIT · 会话记录")
+    ap.add_argument("--final-file", type=Path, default=None)
     args = ap.parse_args()
     if args.session is None:
         files = sorted(DEFAULT_SESSION_DIR.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)
@@ -200,6 +201,12 @@ def main() -> int:
             raise SystemExit(f"no session jsonl under {DEFAULT_SESSION_DIR}")
         args.session = files[0]
     messages = load_messages(args.session)
+    if args.final_file and args.final_file.exists():
+        messages.append({
+            "role": "assistant",
+            "text": args.final_file.read_text(encoding="utf-8"),
+            "ts": datetime.now(timezone.utc).isoformat(),
+        })
     secrets = collect_secrets()
     out = render(messages, secrets, args.title)
     out = redact(out, secrets)
