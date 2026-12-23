@@ -83,6 +83,13 @@ reaches `api.bybit.com` directly (HTTP 200, unlike GitHub hosted runners).
 
 ### Weighted three-stage training (user protocol)
 
+Window spec note: the three windows above are the user-provided protocol
+(T-2~T-32, T-33~T-63, T-64~T-430 with highest/middle/lowest weights). They
+differ from the harness-pack `config/research.yaml` windows (W_m1 [D-62,
+D-32) etc. plus a separate validation window) and from the fixed dates in
+`3.data-timeframe.txt`. The inline user spec was adopted verbatim; the pack
+weight pattern (1.0 / 0.5 / 0.1) supplies the concrete weights.
+
 Entry point: `bash stage_training.sh` (env defaults point at the paths above).
 Windows relative to `T` = latest fully closed 15m bar (2026-12-23 20:45 UTC):
 
@@ -93,8 +100,10 @@ Windows relative to `T` = latest fully closed 15m bar (2026-12-23 20:45 UTC):
 | S3 | [T-430d, T-64d) | 0.10 | IS [T-430d, T-247d), OOS [T-247d, T-64d) |
 
 - Holdout [T-2d, T]: weight 0, excluded from every fit, selection,
-  calibration and threshold step; evaluated once per frozen candidate as the
-  pre-launch backtest.
+  calibration and threshold step. This cycle evaluated the holdout five
+  times (primary, two ablations, two slippage sensitivities) with the
+  candidate frozen before any holdout exposure; the window is consumed for
+  this cycle and must not be treated as pristine afterwards.
 - Effective sample weight = stage weight x label uniqueness. Purge/embargo =
   4 bars at every boundary. Costs: maker 2 bps / taker 5.5 bps per side,
   2 bps slippage primary (0/5 sensitivity), Bybit funding overlay.
@@ -115,11 +124,15 @@ Windows relative to `T` = latest fully closed 15m bar (2026-12-23 20:45 UTC):
 | Sharpe | -0.63 | -1.36 | -71.7 |
 
 Per-stage OOS EV: S1 -72.32 (91 trades), S2 -13.16 (201), S3 -18.28 (2,208).
-Gate verdict: **FAIL** (all gates). Audit verdict: PASS (no abstain triggers;
-the audit checks process integrity, not profitability). Slippage 0/2/5 bps
-OOS EV is negative in all three scenarios. Ablation: base-gate-only pooled
-OOS EV -4.46 vs meta-label -19.83; both negative. The base gate alone trades
-more and its EV sits nearer the fee-drag floor.
+Gate verdict: **FAIL** (5 of 6 checks fail; only the minimum-trade check
+passed). Audit verdict: PASS (no abstain triggers; the audit checks process
+integrity, not profitability). Slippage 0/2/5 bps OOS EV is negative in all
+three scenarios. Ablation: base-gate-only pooled OOS EV -4.46 vs meta-label
+-19.83; both negative. The base gate alone trades more and its EV sits
+nearer the fee-drag floor. Caveat: the S3 in-sample segment ran without the
+meta-label gate (its fold at S3 start has no in-window history, so the
+pipeline falls back to the base gate), so the S3 OOS/IS EV ratio compares a
+gated OOS against an ungated IS and is not meaningful.
 
 Artifacts: `/opt/smc-v5-src/autoresearch/stage_artifacts/`
 (`summary.json`, `all_trades.csv`, `holdout_trades.csv`); committed locally at
