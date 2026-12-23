@@ -132,13 +132,31 @@ def ts_ms(s: str) -> int:
     return int(t.value // 10**6)
 
 
-WINDOWS = (
+DEFAULT_WINDOWS = (
     ("W_m1", ts_ms("2026-11-20T00:00:00Z"), ts_ms("2026-12-20T00:00:00Z"), 1.0),
     ("W_m2", ts_ms("2026-09-20T00:00:00Z"), ts_ms("2026-11-20T00:00:00Z"), 0.5),
     ("W_1y", ts_ms("2025-09-20T00:00:00Z"), ts_ms("2026-09-20T00:00:00Z"), 0.1),
 )
+WINDOWS = DEFAULT_WINDOWS
 WINDOW_MIN = min(w[1] for w in WINDOWS)
 WINDOW_MAX = max(w[2] for w in WINDOWS)
+
+
+def configure_windows(windows=None) -> None:
+    """Override the training windows and reset every cached dataset/fold.
+
+    windows: sequence of (name, start_ms, end_ms, weight).  Samples outside all
+    windows carry weight zero and never enter any fit.  Pass None to restore the
+    frozen v27 defaults.  Fold and gate caches are keyed by cutoff only, so they
+    must be cleared together with the dataset cache.
+    """
+    global WINDOWS, WINDOW_MIN, WINDOW_MAX
+    WINDOWS = DEFAULT_WINDOWS if windows is None else tuple(windows)
+    WINDOW_MIN = min(w[1] for w in WINDOWS)
+    WINDOW_MAX = max(w[2] for w in WINDOWS)
+    _DATASET_CACHE.clear()
+    _FOLD_CACHE.clear()
+    _GATE_CACHE.clear()
 
 
 def candidate_params(taker_slippage_bps: float = 2.0) -> params.StrategyParams:
