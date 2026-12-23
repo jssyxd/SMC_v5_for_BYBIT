@@ -1,6 +1,16 @@
-# Bybit demo3 Docker deployment record
+# Bybit demo3 / research deployment record
 
-Date: 2026-12-22 (UTC). No secrets are stored in this document.
+> Status change 2026-12-24: the VPS was rebuilt since 2026-12-22. The demo3
+> Docker stack, systemd demo, nginx, and dashboard described below no longer
+> exist on `168.93.224.251` (verified: empty `/opt`, no docker, no nginx).
+> The original record is kept for history; the current state is the research
+> stack documented at the end of this file.
+
+No secrets are stored in this document.
+
+## 2026-12-22 original record (state no longer present)
+
+> VPS: `168.93.224.251` (Debian 13 trixie, hostname `da-jawd-01.evoxt.com`)
 
 ## Target
 
@@ -50,3 +60,82 @@ curl -s http://127.0.0.1:8788/health
 ## Scope note
 
 The live demo3 stack runs the current NautilusTrader Bybit **SMC v5** program (`smc-v5-bybit-live-1.0.0`, frozen geometry from `/opt/smc-v5/live`). The research v27 candidate (`W:/SMC-bybit-Grok/port_strategy.py`) remains a research candidate and is not silently promoted to live trading; see `FINAL_REPORT_ZH.md` for its overfitting caveats.
+
+## 2026-12-24 rebuild + research stack (current state)
+
+The box was rebuilt into a bare Debian 13 image: 1 vCPU, 967 MiB RAM, 9.9 GB
+disk, Python 3.13.5, no docker, no nginx, empty `/opt`. Everything in the
+original record above is gone. The hostname still matches
+(`da-jawd-01.evoxt.com`), the SSH host key changed (rebuild), and the VPS
+reaches `api.bybit.com` directly (HTTP 200, unlike GitHub hosted runners).
+
+### Research environment
+
+- `/opt/smc-v5-research-venv`: Python 3.13 venv; pandas, numpy, pyarrow,
+  lightgbm, scikit-learn, pyyaml.
+- `/opt/smc-v5-src`: `autoresearch/` (repo branch `autoresearch`, commit
+  `cbde4e4`) + `bybit_lab/smc/` (simulator/feature lab).
+- `/opt/smc-v5-data`: read-only copy of Bybit 15m klines (4 symbols, trimmed
+  to T-460d for feature warmup) and Bybit-venue funding history
+  (`funding_rate_bybit/`, 2025-09-10 .. 2026-12-23, fetched by
+  `scripts/refresh_bybit_funding.py`).
+- 2 GiB swapfile for the 967 MiB box.
+
+### Weighted three-stage training (user protocol)
+
+Entry point: `bash stage_training.sh` (env defaults point at the paths above).
+Windows relative to `T` = latest fully closed 15m bar (2026-12-23 20:45 UTC):
+
+| Stage | Window | Weight | 50/50 split |
+|---|---|---|---|
+| S1 | [T-32d, T-2d) | 1.00 | IS [T-32d, T-17d), OOS [T-17d, T-2d) |
+| S2 | [T-63d, T-33d) | 0.50 | IS [T-63d, T-48d), OOS [T-48d, T-33d) |
+| S3 | [T-430d, T-64d) | 0.10 | IS [T-430d, T-247d), OOS [T-247d, T-64d) |
+
+- Holdout [T-2d, T]: weight 0, excluded from every fit, selection,
+  calibration and threshold step; evaluated once per frozen candidate as the
+  pre-launch backtest.
+- Effective sample weight = stage weight x label uniqueness. Purge/embargo =
+  4 bars at every boundary. Costs: maker 2 bps / taker 5.5 bps per side,
+  2 bps slippage primary (0/5 sensitivity), Bybit funding overlay.
+- Ablations pre-registered: base-gate-only and uniform stage weights.
+- Audit: per-fold fold diagnostics, calibration gap, trial counts; abstain
+  rules on calibration gap > 0.10 or validation n < 60.
+
+### Run results (VPS and local Windows identical to 6 decimals)
+
+| Metric | Pooled IS | Pooled OOS | Holdout (T-2..T) |
+|---|---|---|---|
+| Trades | 1,292 | 2,500 | 19 |
+| Net EV (USDT/trade) | -22.22 | -19.83 | -92.39 |
+| EV LCB block5d | - | -40.10 | -208.00 |
+| EV LCB month-cluster | - | -28.25 | - |
+| Profit factor | 0.937 | 0.907 | 0.385 |
+| Max DD | 56.0% | 58.8% | 1.8% |
+| Sharpe | -0.63 | -1.36 | -71.7 |
+
+Per-stage OOS EV: S1 -72.32 (91 trades), S2 -13.16 (201), S3 -18.28 (2,208).
+Gate verdict: **FAIL** (all gates). Audit verdict: PASS (no abstain triggers;
+the audit checks process integrity, not profitability). Slippage 0/2/5 bps
+OOS EV is negative in all three scenarios. Ablation: base-gate-only pooled
+OOS EV -4.46 vs meta-label -19.83; both negative. The base gate alone trades
+more and its EV sits nearer the fee-drag floor.
+
+Artifacts: `/opt/smc-v5-src/autoresearch/stage_artifacts/`
+(`summary.json`, `all_trades.csv`, `holdout_trades.csv`); committed locally at
+`autoresearch/stage_artifacts/summary.json` (CSVs are gitignored by repo
+convention). Log: `/opt/smc-v5-data/stage_run.log`.
+
+### Known gaps (unchanged from FINAL_REPORT_ZH.md unless noted)
+
+- Live execution stack (demo/demo3/dashboard/nginx) not restored after the
+  rebuild; no orders can run on this box today.
+- No Bybit 1m/tick/orderbook data; intrabar SL/TP ordering bias is
+  unquantified (P0).
+- 12-month sealed holdout conflicts with the declared training windows; the
+  T-2..T rolling holdout is the operative exclusion per the harness pack
+  constitution.
+- Multiple-testing correction is documented, not yet enforced numerically
+  (trial counts reported in `summary.json` audit block).
+- v27 candidate (two-slice protocol) remains rejected by this three-stage
+  protocol; no live promotion.
