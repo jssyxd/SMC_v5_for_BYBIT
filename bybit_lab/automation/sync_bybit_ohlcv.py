@@ -23,7 +23,6 @@ row counts and coverage for every collected series.
 from __future__ import annotations
 
 import argparse
-import argparse
 import contextlib
 import hashlib
 import json
