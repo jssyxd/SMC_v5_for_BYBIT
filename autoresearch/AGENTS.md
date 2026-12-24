@@ -3,6 +3,35 @@
 Read `0.constitution.md` first. It is the immutable anti-overfitting contract and
 overrides every task prompt.
 
+## Mandatory research workflow (强制工作流)
+
+These rules are non-negotiable. A run that violates them is invalid.
+
+1. **omp only.** Every research loop, parameter search, backtest and model fit
+   runs inside the oh-my-pi (`omp`) CLI through its `/autoresearch` command
+   workflow. Do not bypass omp with hand-written scripts and do not replace it
+   with another agent CLI. Record the omp run id and the `/autoresearch`
+   transcript with the run artifacts.
+2. **rd-agent + kaggle cli required.** The omp agent must invoke `rd-agent` and
+   must use the `kaggle` CLI to mine factors and fit models. Every factor and
+   trial is logged in the experiment ledger with code, data snapshot and metric.
+3. **Loop stop condition (pass).** An `/autoresearch` loop may stop successfully
+   only when both hold:
+   - every LCB-series anti-overfitting gate in `0.constitution.md` passes: OOS
+     net expectancy 95% LCB (block5d and month-cluster) > 0, PF > 1.2,
+     MaxDD ≤ 20%, minimum trades, every weighted window's OOS EV > 0,
+     `funding_costs_valid`, parameter plateau test, multiple-testing audit, and
+     research-to-execution parity;
+   - the final two-day validation set, HOLDOUT `[D-2 00:00, T]` (the last two
+     local days plus the D morning, never used in training), is net profitable
+     after fees, funding and slippage (`net_pnl > 0`).
+4. **Loop stop condition (cap).** The loop is capped at 30 rounds. If round 30
+   ends without a passing candidate, stop and keep the previous day's
+   parameters (`NO_CHANGE`; Champion unchanged, no switch). Never relax a gate,
+   keep sampling past the cap, or ship a failing candidate to make the loop end.
+5. **Fail closed.** A failed round, timeout or missing evidence retains the
+   previous day's parameters and the last accepted snapshot, and raises an alert.
+
 ## Project Overview
 
 Bybit USDT-linear perpetual **SMC v5** strategy: a 15-minute trend-pullback system with a
