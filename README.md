@@ -14,6 +14,10 @@ Bybit USDT-margined linear perpetual **SMC v5** strategy: causal research lab, w
 | `dashboard/` | Read-only dashboard UI and snapshot API for `/smc/` |
 | `deploy/` | VPS installation, systemd units, nginx config, 12h watchdog/health monitor |
 | `docs/` | Final conclusions, rework reports, slice reports, quant stack notes |
+| `ml/` | **E2E v1 research stack**: funded-window protocol, causal feature panel, per-direction triple-barrier labels, neural direct-signal policy (MLP/TCN/Transformer), frozen-gate evaluation, scaling-law sweep, immutable model registry, demo-only inference adapter. See `ml/README.md`, `docs/E2E_ARCHITECTURE.md` |
+| `scripts/e2e_cycle.py` | Deterministic E2E cycle runner: train -> evaluate -> gates -> register candidates -> demo-only decisions |
+| `scripts/kaggle_dataset.py`, `scripts/kaggle_kernel.py`, `kaggle/` | Private Kaggle dataset/kernel packaging (baked lake + code, no internet, no secrets) |
+
 
 ## Research status (summary)
 
@@ -23,6 +27,27 @@ Bybit USDT-margined linear perpetual **SMC v5** strategy: causal research lab, w
   - S2 OOS: 57 trades, WR 47.37%, net +13,226.94 USDT, EV +232.05, 95% LCB −83.50 → FAIL.
 - TP2 market-order ablation: converting TP2 from maker limit to taker market is fee-negative (win-rate-neutral) in the simulator; live implementation does it because the user requested fast TP2 execution. See `docs/reports/rework/` and `docs/FINAL_REWORK_zh.md`.
 - Long-horizon natural-year WF + compounding + Monte Carlo: 0/5 year gates, Monte Carlo P(net≤0) ≥ 99.75%; see `docs/FINAL_REWORK_zh.md`.
+
+## E2E v1 (this branch)
+
+The `e2e-v1` line adds a deterministic, LLM-free end-to-end research loop on
+top of the frozen clean-v1 machinery.  The policy plugs into the frozen SMC
+execution state machine through the existing `signal_fn` contract, so sizing,
+limit entry (t+1..t+3), SL/TP1/TP2, policy-A fallback, cooldown and the
+portfolio cap are unchanged.
+
+- Protocol: `e2e_funded_windows_v1` — all training/evaluation is scoped to the
+  funding-covered span (funding starts 2025-09-10), with 4-bar purge/embargo
+  and label maturity enforced.
+- Labels: per-bar, per-direction triple-barrier net R including funding, with
+  TP2 as a market exit to match the live path and no holding-time timeout
+  (mirrors `SMCBacktester`).
+- Selection: the abstention threshold is chosen on the causal validation tail
+  that ends at the fold cutoff, never on the evaluated segment.
+- Gates: `ml/gates.py` is asserted identical to `stage_training._gates`.
+- Result of the first smoke run (small TCN, 40 steps, 2026-12-24 lake):
+  1,820 OOS trades, net EV −32.76 USDT, gates REJECT.  **No alpha, no
+  promotion**: the registry keeps candidates, the active pointer stays null.
 
 ## Quick start (research)
 

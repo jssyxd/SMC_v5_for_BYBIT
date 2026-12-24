@@ -1,8 +1,24 @@
 #!/usr/bin/env python3
-"""Deterministic Bybit linear-perpetual 15m OHLCV sync for SMC research.
+"""Deterministic Bybit linear-perpetual data sync for SMC research.
 
-No LLM, API key, or third-party exchange SDK is required. Requires pandas and
-a Parquet engine (pyarrow recommended). Kaggle publication is opt-in.
+No LLM, API key, or third-party exchange SDK is required.  Requires pandas and
+a Parquet engine (pyarrow recommended).  Kaggle publication is opt-in.
+
+Collected series (public Bybit V5 market endpoints, no authentication):
+
+    {root}/{SYM}/15m/{SYM}_15m.parquet          trade klines   (15m)
+    {root}/{SYM}/15m/{SYM}_mark_15m.parquet     mark price    (15m)
+    {funding_root}/{SYM}/{SYM}_funding_rate.parquet   funding settlements (8h)
+
+The kline/mark layout is the one ``bybit_lab/smc/data.py`` expects and the one
+``autoresearch/data_lake/build_manifest.py`` classifies.  The funding layout is
+the one ``autoresearch/scripts/refresh_bybit_funding.py`` and
+``ml/features.py::_load_funding`` expect.  ``--funding-root`` defaults to
+``{root}/../funding_rate_bybit`` so the two roots stay siblings, exactly like
+the governed lake on disk.
+
+One run writes one ``{root}/data-manifest.json`` with a SHA256 per file plus
+row counts and coverage for every collected series.
 """
 from __future__ import annotations
 
@@ -27,7 +43,20 @@ INTERVAL = "15"
 INTERVAL_MS = 15 * 60 * 1000
 LIMIT = 1000
 DEFAULT_START = "2021-12-21T19:30:00Z"
-COLUMNS = ["timestamp", "open", "high", "low", "close", "volume", "quote_volume"]
+# Funding settlements are 8h apart.  SOLUSDT temporarily settled every 2h
+# between 2022-11-10 and 2022-12-20, so the floor keeps every symbol on one
+# 8h grid and the downstream 8h cost model stays exact.
+DEFAULT_FUNDING_START = "2022-12-21T00:00:00Z"
+FUNDING_INTERVAL_HOURS = 8
+FUNDING_INTERVAL_MS = FUNDING_INTERVAL_HOURS * 60 * 60 * 1000
+KLINE_COLUMNS = ["timestamp", "datetime", "open", "high", "low", "close",
+                 "volume", "quote_volume"]
+MARK_COLUMNS = ["timestamp", "datetime", "open", "high", "low", "close"]
+FUNDING_COLUMNS = ["ts_event", "funding_interval_hours", "funding_rate"]
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 
 def utc_ms(value: str) -> int:
@@ -45,12 +74,14 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def request_page(symbol: str, start_ms: int, end_ms: int, retries: int = 5) -> list[list[str]]:
+def request_page(endpoint: str, symbol: str, start_ms: int, end_ms: int,
+                 retries: int = 5) -> list[list[str]]:
+    """One page of a Bybit V5 kline-style endpoint (newest first)."""
     query = urllib.parse.urlencode({
         "category": "linear", "symbol": symbol, "interval": INTERVAL,
         "start": start_ms, "end": end_ms, "limit": LIMIT,
     })
-    url = f"{BASE_URL}/v5/market/kline?{query}"
+    url = f"{BASE_URL}/v5/market/{endpoint}?{query}"
     last_error = None
     for attempt in range(retries):
         try:
@@ -67,19 +98,21 @@ def request_page(symbol: str, start_ms: int, end_ms: int, retries: int = 5) -> l
     raise RuntimeError(f"Bybit request failed for {symbol}: {last_error}") from last_error
 
 
-def fetch_range(symbol: str, start_ms: int, end_ms: int) -> pd.DataFrame:
-    """Fetch forward in <=1000-bar windows; Bybit returns each page newest-first."""
+def fetch_bars(symbol: str, endpoint: str, start_ms: int, end_ms: int) -> pd.DataFrame:
+    """Fetch bars of ``endpoint`` in [start_ms, end_ms] ascending.
+
+    ``kline`` rows carry volume, ``mark-price-kline`` rows do not.
+    """
     rows: list[list[str]] = []
     cursor = start_ms
     while cursor <= end_ms:
         page_end = min(end_ms, cursor + (LIMIT - 1) * INTERVAL_MS)
-        page = request_page(symbol, cursor, page_end)
+        page = request_page(endpoint, symbol, cursor, page_end)
         if not page:
             raise RuntimeError(
                 f"{symbol}: empty API page for {cursor}..{page_end}; refusing to skip a possible gap"
             )
-        parsed = sorted(page, key=lambda row: int(row[0]))
-        for row in parsed:
+        for row in sorted(page, key=lambda r: int(r[0])):
             ts = int(row[0])
             if cursor <= ts <= page_end:
                 rows.append(row)
@@ -89,19 +122,44 @@ def fetch_range(symbol: str, start_ms: int, end_ms: int) -> pd.DataFrame:
         time.sleep(0.12)
 
     if not rows:
-        return pd.DataFrame(columns=COLUMNS)
-    out = pd.DataFrame(rows, columns=[
-        "timestamp", "open", "high", "low", "close", "volume", "quote_volume"
-    ])
+        return pd.DataFrame(columns=KLINE_COLUMNS if endpoint == "kline" else MARK_COLUMNS)
+    # kline rows are [ts,o,h,l,c,volume,turnover]; mark-price rows are [ts,o,h,l,c].
+    width = len(rows[0])
+    raw_columns = (["timestamp", "open", "high", "low", "close", "volume", "quote_volume"]
+                   if width >= 7 else ["timestamp", "open", "high", "low", "close"])
+    out = pd.DataFrame(rows, columns=raw_columns)
     out["timestamp"] = out["timestamp"].astype("int64")
-    for col in COLUMNS[1:]:
+    for col in raw_columns[1:]:
         out[col] = pd.to_numeric(out[col], errors="raise").astype("float64")
-    return out[COLUMNS]
+    out["datetime"] = pd.to_datetime(out["timestamp"], unit="ms")
+    return out[KLINE_COLUMNS] if width >= 7 else out[MARK_COLUMNS]
 
 
-def validate_frame(df: pd.DataFrame, symbol: str) -> dict:
+def fetch_funding(symbol: str, start_ms: int, end_ms: int) -> pd.DataFrame:
+    """Fetch funding settlements in [start_ms, end_ms] ascending.
+
+    Reuses the reviewed pager in ``autoresearch/scripts/refresh_bybit_funding.py``
+    instead of a second implementation.
+    """
+    from autoresearch.scripts.refresh_bybit_funding import fetch_symbol  # noqa: PLC0415
+
+    rows = fetch_symbol(symbol, start_ms, end_ms, BASE_URL)
+    # The shared pager returns the whole page it last read, which can reach
+    # below start_ms (and for SOLUSDT into its 2h settlement era).  Keep only
+    # the requested window so the 8h grid check stays exact.
+    rows = [r for r in rows if start_ms <= int(r["ts_event"]) <= end_ms]
+    if not rows:
+        return pd.DataFrame(columns=FUNDING_COLUMNS)
+    out = pd.DataFrame(rows)
+    out["ts_event"] = out["ts_event"].astype("int64")
+    out["funding_rate"] = pd.to_numeric(out["funding_rate"], errors="raise").astype("float64")
+    out["funding_interval_hours"] = FUNDING_INTERVAL_HOURS
+    return out[FUNDING_COLUMNS].sort_values("ts_event").reset_index(drop=True)
+
+
+def validate_bars(df: pd.DataFrame, symbol: str, kind: str) -> dict:
     if df.empty:
-        raise ValueError(f"{symbol}: no candles")
+        raise ValueError(f"{symbol}: no {kind} bars")
     if df["timestamp"].duplicated().any():
         raise ValueError(f"{symbol}: duplicate timestamps")
     ts = df["timestamp"].to_numpy(dtype="int64")
@@ -113,13 +171,54 @@ def validate_frame(df: pd.DataFrame, symbol: str) -> dict:
         raise ValueError(f"{symbol}: invalid high price envelope")
     if (df["low"] > df[["open", "close", "high"]].min(axis=1)).any():
         raise ValueError(f"{symbol}: invalid low price envelope")
-    if (df[["volume", "quote_volume"]] < 0).any().any():
-        raise ValueError(f"{symbol}: negative volume")
+    if "volume" in df.columns:
+        if (df[["volume", "quote_volume"]] < 0).any().any():
+            raise ValueError(f"{symbol}: negative volume")
     gaps = int((df["timestamp"].diff().dropna() != INTERVAL_MS).sum())
     return {
         "rows": int(len(df)), "start_ms": int(ts[0]), "end_ms": int(ts[-1]),
         "missing_15m_bars": gaps, "pass": gaps == 0,
     }
+
+
+def validate_funding(df: pd.DataFrame, symbol: str) -> dict:
+    if df.empty:
+        raise ValueError(f"{symbol}: no funding settlements")
+    ts = df["ts_event"].to_numpy(dtype="int64")
+    if (pd.Series(ts).diff().dropna() != FUNDING_INTERVAL_MS).any():
+        raise ValueError(
+            f"{symbol}: funding settlements are not on a continuous 8h grid; "
+            "refusing to publish a gap"
+        )
+    if not df["funding_rate"].map(lambda v: v == v and abs(v) != float("inf")).all():
+        raise ValueError(f"{symbol}: non-finite funding rate")
+    return {
+        "rows": int(len(df)), "start_ms": int(ts[0]), "end_ms": int(ts[-1]),
+        "interval_hours": FUNDING_INTERVAL_HOURS, "pass": True,
+    }
+
+
+def read_existing(path: Path, columns: list[str]) -> pd.DataFrame:
+    """Read a stored parquet, tolerating older schemas (missing columns)."""
+    if not path.exists():
+        return pd.DataFrame(columns=columns)
+    df = pd.read_parquet(path)
+    for col in columns:
+        if col not in df.columns:
+            df[col] = pd.NA
+    return df[columns]
+
+
+def merge_series(existing: pd.DataFrame, fresh: pd.DataFrame,
+                 columns: list[str]) -> pd.DataFrame:
+    frames = [f for f in (existing, fresh) if len(f)]
+    if not frames:
+        return pd.DataFrame(columns=columns)
+    merged = pd.concat(frames, ignore_index=True)
+    merged = merged.drop_duplicates("timestamp", keep="last") if "timestamp" in merged \
+        else merged.drop_duplicates("ts_event", keep="last")
+    merged = merged.sort_values("timestamp" if "timestamp" in merged else "ts_event")
+    return merged.reset_index(drop=True)
 
 
 def atomic_write_parquet(df: pd.DataFrame, path: Path) -> None:
@@ -152,7 +251,7 @@ def kaggle_publish(root: Path, dataset_id: str, create: bool) -> None:
     else:
         cmd = [
             "kaggle", "datasets", "version", "-p", str(root),
-            "-m", f"Automated OHLCV refresh {datetime.now(timezone.utc).isoformat()}",
+            "-m", f"Automated data refresh {datetime.now(timezone.utc).isoformat()}",
             "-t", "-r", "skip",
         ]
     subprocess.run(cmd, check=True)
@@ -163,9 +262,15 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=Path(os.getenv(
         "BYBIT_DATA_ROOT", "/data/bybit_perpetuals"
     )))
+    parser.add_argument("--funding-root", type=Path, default=None,
+                        help="Funding root; defaults to {root}/../funding_rate_bybit")
     parser.add_argument("--start", default=DEFAULT_START,
                         help="Initial backfill start (ISO-8601 UTC); ignored for symbols with existing data")
+    parser.add_argument("--funding-start", default=DEFAULT_FUNDING_START,
+                        help="Initial funding backfill start (ISO-8601 UTC)")
     parser.add_argument("--symbols", nargs="+", default=list(SYMBOLS_DEFAULT))
+    parser.add_argument("--with-mark", action="store_true",
+                        help="Also collect 15m mark-price klines")
     parser.add_argument("--publish-kaggle", action="store_true",
                         help="Upload a new private Kaggle Dataset version after all checks pass")
     parser.add_argument("--kaggle-dataset", default=os.getenv("KAGGLE_DATASET_ID"))
@@ -175,8 +280,12 @@ def main() -> int:
 
     if args.publish_kaggle and not args.kaggle_dataset:
         parser.error("--publish-kaggle requires --kaggle-dataset or KAGGLE_DATASET_ID")
-    args.root.mkdir(parents=True, exist_ok=True)
-    # Keep the lock outside the Kaggle upload folder so it is never published.\n    lock = args.root.parent / f".{args.root.name}.bybit_sync.lock"
+    root = args.root
+    funding_root = args.funding_root or root.parent / "funding_rate_bybit"
+    root.mkdir(parents=True, exist_ok=True)
+    funding_root.mkdir(parents=True, exist_ok=True)
+    # Keep the lock outside the Kaggle upload folder so it is never published.
+    lock = root.parent / f".{root.name}.bybit_sync.lock"
     try:
         fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError:
@@ -187,57 +296,102 @@ def main() -> int:
         now_ms = int(time.time() * 1000)
         latest_closed_start = (now_ms // INTERVAL_MS) * INTERVAL_MS - INTERVAL_MS
         initial_start = utc_ms(args.start)
+        initial_funding_start = utc_ms(args.funding_start)
         manifest = {
-            "schema_version": 1,
+            "schema_version": 2,
             "venue": "BYBIT",
             "category": "linear",
             "timeframe": "15m",
             "generated_at": datetime.now(timezone.utc).isoformat(),
+            "roots": {"klines": str(root), "funding": str(funding_root)},
             "symbols": {},
         }
 
         for symbol in args.symbols:
-            path = args.root / symbol / "15m" / f"{symbol}_15m.parquet"
-            if path.exists():
-                old = pd.read_parquet(path, columns=COLUMNS)
-                if old.empty:
-                    cursor = initial_start
-                else:
-                    cursor = int(old["timestamp"].max()) + INTERVAL_MS
-            else:
-                old = pd.DataFrame(columns=COLUMNS)
-                cursor = initial_start
+            entry: dict = {}
 
+            kline_path = root / symbol / "15m" / f"{symbol}_15m.parquet"
+            old = read_existing(kline_path, KLINE_COLUMNS)
+            cursor = int(old["timestamp"].max()) + INTERVAL_MS if len(old) else initial_start
             if cursor <= latest_closed_start:
-                new = fetch_range(symbol, cursor, latest_closed_start)
-                merged = pd.concat([old, new], ignore_index=True)
-                merged = merged.drop_duplicates("timestamp", keep="last")
-                merged = merged.sort_values("timestamp").reset_index(drop=True)
-                for col in COLUMNS[1:]:
-                    merged[col] = pd.to_numeric(merged[col], errors="raise").astype("float64")
+                fresh = fetch_bars(symbol, "kline", cursor, latest_closed_start)
+                merged = merge_series(old, fresh, KLINE_COLUMNS)
                 merged["timestamp"] = merged["timestamp"].astype("int64")
-                report = validate_frame(merged, symbol)
+                for col in ("open", "high", "low", "close", "volume", "quote_volume"):
+                    merged[col] = pd.to_numeric(merged[col], errors="raise").astype("float64")
+                merged["datetime"] = pd.to_datetime(merged["timestamp"], unit="ms")
+                report = validate_bars(merged, symbol, "kline")
                 if not report["pass"]:
                     raise RuntimeError(
                         f"{symbol}: {report['missing_15m_bars']} missing 15m bars; "
                         "dataset is not published. Backfill/reconcile the gap first."
                     )
-                atomic_write_parquet(merged[COLUMNS], path)
+                atomic_write_parquet(merged[KLINE_COLUMNS], kline_path)
             else:
-                merged = old.sort_values("timestamp").reset_index(drop=True)
-                report = validate_frame(merged, symbol)
-
-            manifest["symbols"][symbol] = {
-                **report, "file": str(path.relative_to(args.root)),
-                "sha256": sha256_file(path),
+                merged = old
+                report = validate_bars(merged, symbol, "kline")
+            entry["klines"] = {
+                **report, "file": str(kline_path.relative_to(root)),
+                "sha256": sha256_file(kline_path),
             }
-            print(f"{symbol}: rows={report['rows']} gaps={report['missing_15m_bars']} "
-                  f"latest={report['end_ms']}", flush=True)
+            print(f"{symbol}: klines rows={report['rows']} gaps={report['missing_15m_bars']}",
+                  flush=True)
 
-        manifest_path = args.root / "data-manifest.json"
+            if args.with_mark:
+                mark_path = root / symbol / "15m" / f"{symbol}_mark_15m.parquet"
+                old_mark = read_existing(mark_path, MARK_COLUMNS)
+                cursor = int(old_mark["timestamp"].max()) + INTERVAL_MS if len(old_mark) else initial_start
+                if cursor <= latest_closed_start:
+                    fresh = fetch_bars(symbol, "mark-price-kline", cursor, latest_closed_start)
+                    merged_mark = merge_series(old_mark, fresh, MARK_COLUMNS)
+                    merged_mark["timestamp"] = merged_mark["timestamp"].astype("int64")
+                    for col in ("open", "high", "low", "close"):
+                        merged_mark[col] = pd.to_numeric(merged_mark[col], errors="raise").astype("float64")
+                    merged_mark["datetime"] = pd.to_datetime(merged_mark["timestamp"], unit="ms")
+                    mark_report = validate_bars(merged_mark, symbol, "mark")
+                    if not mark_report["pass"]:
+                        raise RuntimeError(
+                            f"{symbol}: {mark_report['missing_15m_bars']} missing mark bars; "
+                            "dataset is not published. Backfill/reconcile the gap first."
+                        )
+                    atomic_write_parquet(merged_mark[MARK_COLUMNS], mark_path)
+                else:
+                    mark_report = validate_bars(old_mark, symbol, "mark")
+                entry["mark_15m"] = {
+                    **mark_report, "file": str(mark_path.relative_to(root)),
+                    "sha256": sha256_file(mark_path),
+                }
+                print(f"{symbol}: mark rows={mark_report['rows']} "
+                      f"gaps={mark_report['missing_15m_bars']}", flush=True)
+
+            funding_path = funding_root / symbol / f"{symbol}_funding_rate.parquet"
+            old_funding = read_existing(funding_path, FUNDING_COLUMNS)
+            cursor = (int(old_funding["ts_event"].max()) + 1 if len(old_funding)
+                      else initial_funding_start)
+            if cursor <= now_ms:
+                fresh = fetch_funding(symbol, cursor, now_ms)
+                merged_funding = merge_series(old_funding, fresh, FUNDING_COLUMNS)
+                merged_funding["ts_event"] = merged_funding["ts_event"].astype("int64")
+                merged_funding["funding_rate"] = pd.to_numeric(
+                    merged_funding["funding_rate"], errors="raise").astype("float64")
+                merged_funding["funding_interval_hours"] = FUNDING_INTERVAL_HOURS
+                funding_report = validate_funding(merged_funding, symbol)
+                atomic_write_parquet(merged_funding[FUNDING_COLUMNS], funding_path)
+            else:
+                funding_report = validate_funding(old_funding, symbol)
+            entry["funding"] = {
+                **funding_report, "file": str(funding_path.relative_to(funding_root)),
+                "sha256": sha256_file(funding_path),
+            }
+            print(f"{symbol}: funding rows={funding_report['rows']} "
+                  f"start={funding_report['start_ms']}", flush=True)
+
+            manifest["symbols"][symbol] = entry
+
+        manifest_path = root / "data-manifest.json"
         manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         if args.publish_kaggle:
-            kaggle_publish(args.root, args.kaggle_dataset, args.create_kaggle_dataset)
+            kaggle_publish(root, args.kaggle_dataset, args.create_kaggle_dataset)
         print(json.dumps({"status": "ok", "manifest": str(manifest_path),
                           "kaggle_published": bool(args.publish_kaggle)}, indent=2))
         return 0

@@ -17,3 +17,6 @@ artifacts/
 # generated diagrams (research agent artifacts)
 diagram.svg
 mermaid-diagram.png
+
+# E2E research runs (artifacts, registries, ledgers)
+ml_runs/
