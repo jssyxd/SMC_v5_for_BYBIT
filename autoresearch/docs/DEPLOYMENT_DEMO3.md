@@ -152,3 +152,103 @@ convention). Log: `/opt/smc-v5-data/stage_run.log`.
   (trial counts reported in `summary.json` audit block).
 - v27 candidate (two-slice protocol) remains rejected by this three-stage
   protocol; no live promotion.
+
+## 2026-12-24 data lake, omp agent environment, realism improvements
+
+### Agent environment (omp)
+
+- bun 1.5.0 and `@oh-my-pi/pi-coding-agent@18.0.11` installed: `/root/.bun/bin/omp`.
+- Skills: `/root/.agents/skills` (89 skill dirs incl. `poteto-mode`, `laya-reasoning`,
+  copied from the workstation `~/.agents/skills`).
+- Config: `/root/.omp/agent/config.yml` (deepseek model roles: slow/plan/task
+  `deepseek/deepseek-v4-pro`, default/smol `deepseek/deepseek-v4-flash`, tiny
+  `deepseek/deepseek-flash`); provider credentials live in
+  `/root/.omp/agent/agent.db` table `auth_credentials` (deepseek, minimax-code-cn, xiaomi),
+  never in the repo.
+- Verified: `omp models` lists deepseek (3) and minimax-code-cn (13);
+  `omp -p 'Reply with exactly: OMP_OK' --model deepseek/deepseek-v4-flash --no-tools < /dev/null`
+  returns OMP_OK on the VPS. In non-tty shells `omp -p` waits on stdin unless stdin is
+  redirected from `/dev/null`.
+
+### Governed Bybit data lake (`/opt/smc-v5-data`)
+
+- Klines via Bybit V5 public REST (category=linear): `bybit_perpetuals/{SYM}/{15m,1m}` for
+  BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT.
+  - 15m: 175,528 rows/symbol, 2021-12-21 19:30 .. 2026-12-24 05:15 UTC (last open), 0 missing, 0 duplicates.
+  - 1m: ~690,0xx rows/symbol, 2025-09-01 00:00 .. 2026-12-24 05:1x-05:32 UTC, 0 missing.
+  - mark_15m and premium_15m: 44,277-44,278 rows/symbol, 2025-09-19 .. 2026-12-24 05:00-05:15 UTC.
+  - Funding: `funding_rate_bybit/{SYM}/{SYM}_funding_rate.parquet`, 1,411 rows/symbol at 8h,
+    2025-09-10 00:00 .. 2026-12-24 00:00 UTC (Bybit `/v5/market/funding/history`).
+- Governance code: `autoresearch/data_lake/{bybit_api.py, ingest_klines.py, governance.py,
+  build_manifest.py}`. Incremental (resumes from last stored bar), fully closed bars only,
+  atomic tmp+replace writes, sort/dedupe, grid alignment, OHLC envelope, positive prices,
+  non-negative volume, funding 8h continuity; manifest records per-file sha256, rows,
+  first/last UTC, missing bars, duplicates, validation status.
+  - Manifest: `/opt/smc-v5-data/manifests/lake_manifest.json` (20 files, validation pass).
+  - Re-run: `/opt/smc-v5-research-venv/bin/python -m data_lake.ingest_klines --root
+    /opt/smc-v5-data/bybit_perpetuals --timeframes 15m,1m --index` then
+    `python -m data_lake.build_manifest --root ... --funding-root ... --out .../lake_manifest.json`.
+- cryptohftdata (Bybit futures hourly parquet, 2,400 files, 1.159 GB, `/opt/smc-v5-data/crypto_hft`):
+  - windows: trades+orderbook 2026-12-22 05:00 .. 2026-12-24 04:00 UTC (48 h);
+    mark_price+open_interest+liquidations 2026-12-17 05:00 .. 2026-12-24 04:00 UTC (168 h).
+  - derived: `crypto_hft/derived/{trades_1m, orderbook_1m, mark_price_1m, open_interest_1h,
+    liquidations_1h}/`, `spread_stats.json` (top-of-book spread median: BTC 0.021 bps,
+    ETH 0.066 bps; depth in USD within 0.1%/0.5%).
+  - manifest: `/opt/smc-v5-data/manifests/crypto_hft_manifest.json` (schema_ok true,
+    missing_hours 0, duplicate rows 570 at file boundaries, liquidations_empty_hours 116).
+  - API key lives only at `/opt/smc-v5-data/.cryptohftdata_key` (chmod 600), never in the repo.
+- Cycle snapshot for the pack protocol (T capped at D 10:30 Asia/Shanghai):
+  `/opt/smc-v5-data/snapshots/2026-12-24_1030/` — 3-symbol 15m cut to last close
+  2026-12-24 02:30 UTC (10:30 +0800), 175,516 rows/symbol.
+
+### Improvement code (branch clean-v1, commits a86b5dc + a17a1db)
+
+- `windows.py`: pack time-window contract (W_25y 0.02, W_2y 0.05, W_1y 0.10, W_m2 0.50,
+  W_m1 1.00; VALIDATION [D-32,D-3); HOLDOUT [D-2,T]); three-symbol universe BTCUSDT,
+  ETHUSDT, BNBUSDT.
+- `realism.py` + `stage_training.py --protocol sealed12m`: sealed 12-month holdout
+  H=[C,T-2d) with C=T-2d-365d, monthly sub-slices, monthly-cluster bootstrap gate
+  (>=6 clusters), forced MTM at slice boundaries (`bybit_lab/smc/simulator.run(...,
+  force_close_boundary=True)`), fail-closed funding continuity (funding_costs_valid).
+- `feature_lab.py` + `hypothesis_registry.json` (13 pre-registered hypotheses, 11 evaluable):
+  PASS btc_ret4, btc_atr_ratio (observed sign opposite to pre-registration), alt_beta,
+  alt_rank, atr_pctile, rv4, rv16, session; FAIL funding_rate, funding_z, basis_proxy
+  (funding history starts 2025-09-10, only ~3.4 months pre-holdout); not evaluated
+  taker_buy_imbalance, liquidation_spike (cryptohft derived data was not on the VPS at
+  evaluation time). Recommended feature list: 15 base + 5 additions (rv16, rv4, alt_beta,
+  btc_atr_ratio, atr_pctile) = 20.
+- `risk_overlay.py`: vol-target sizing, exposure caps, 20% drawdown circuit breaker, daily
+  loss limit. Smoke on `stage_artifacts/all_trades.csv`: 1,122 of 3,811 rounds blocked by
+  the circuit breaker, max DD ~20% (raw 56-58%).
+- `reconcile_demo.py`; Nautilus parity `run_nautilus_validation.py`: 3 windows 100% outcome
+  agreement; demo CSV has no exchange order IDs, so order-ID reconciliation is not possible
+  (3/17 fills matched by symbol+direction+time+price).
+- `docs/OPS_RETRAIN_ROLLBACK.md`: 2-month retrain cadence, shadow/Demo 4-8 weeks and >=100
+  trades before small capital, model/param/data snapshot versioning, rollback triggers.
+- Tests: `python -m pytest autoresearch/tests -q` -> 53 passed.
+
+### Sealed12m run on VPS (2026-12-24 10:30 +0800 snapshot)
+
+Run: `stage_training.py --protocol sealed12m --out stage_artifacts_sealed12m` with
+`BYBIT_DATA_ROOT=/opt/smc-v5-data/snapshots/2026-12-24_1030/bybit_perpetuals`,
+`BYBIT_FUNDING_ROOT=/opt/smc-v5-data/snapshots/2026-12-24_1030/funding_rate_bybit`
+(3-symbol snapshot, T = 2026-12-24 02:30 UTC, 175,516 bars).
+
+- Protocol `sealed12m_holdout_v2`: pack windows W_25y 0.02, W_2y 0.05, W_1y 0.10,
+  W_m2 0.50, W_m1 1.00; VALIDATION [D-32, D-3); sealed HOLDOUT
+  [2025-12-21 16:00, 2026-12-21 16:00) UTC split into 13 monthly slices; RELEASE
+  [2026-12-21 16:00, 2026-12-24 02:30) UTC.
+- Sealed holdout: 3,674 trades, net EV -0.69 USDT/trade, net PnL -2,535.70, PF 0.852,
+  MaxDD 2.57%, Sharpe -3.02; EV LCB block5d -1.04, monthly-cluster LCB -1.06
+  (13 monthly clusters).
+- Monthly slice EV: 12 of 13 slightly negative, one +0.05.
+- Release window: 23 trades, EV -0.34, PF 0.773, net -7.84 USDT.
+- Stage OOS halves (W_25y..W_m1): 5,009 trades, EV -10.18, PF 0.916.
+- Funding coverage 3,674 trades, 0 incomplete (OK); boundary MTM 21 rounds.
+- Gate: FAIL (3 of 9 pass: min trades, MaxDD <= 20%, monthly clusters >= 6; EV LCB
+  block5d/month, PF, Sharpe and all-stage OOS EV fail). Elapsed 535 s on 1 vCPU.
+- Artifact: `/opt/smc-v5-src/autoresearch/stage_artifacts_sealed12m/summary.json`;
+  local copy `W:/tmpSMC_BYBIT_GROK_AUTOresearch/vps_sealed12m_summary.json`.
+
+Honest verdict: the sealed 12-month holdout and the release window are both negative;
+v27 remains rejected under the pack protocol. No live promotion.
