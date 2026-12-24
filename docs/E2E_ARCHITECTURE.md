@@ -22,9 +22,14 @@ cloud/VPS planner, ML method researcher), and the user's ChatGPT plan
 - `autoresearch/windows.py` pack protocol: W_25y..W_m1 weights
   `0.02/0.05/0.10/0.50/1.00`, VALIDATION weight 0, HOLDOUT `[D-2, T]` weight 0,
   purge/embargo 4 bars, label maturity `outcome_close_ms <= cutoff-4 bars`.
-- **Funding blocker**: funding lake starts 2025-09-10 (~470 days). W_25y/W_2y have
-  no funding; current gated runs flag 306/3,416 rounds `INVALID_COSTS` →
-  `funding_costs_valid=false`, so no candidate can ever pass clean-v1 gates.
+- **Funding blocker (resolved on 2026-12-25)**: the funding lake only started
+  2025-09-10 (~470 days), so W_25y/W_2y had no funding and the gated runs
+  flagged 306/3,416 rounds `INVALID_COSTS` → `funding_costs_valid=false`,
+  i.e. no candidate could ever pass.  `scripts/backfill_funding.py` now pulls
+  the complete Bybit settlement history (2021-12-21.., 5,490 settlements per
+  symbol, 0 gaps) into the local and the VPS lake, and `ml/windows_full.py`
+  re-enables the clean-v1 pack geometry behind a fail-closed funding
+  precondition.
 - **Execution mismatch**: meta-label uses 96-bar timeout and limit TP2, while
   `SMCBacktester` has no timeout and live closes TP2 as market. Labels and live
   were not the same trade.
@@ -47,10 +52,11 @@ cloud/VPS planner, ML method researcher), and the user's ChatGPT plan
 | ML method researcher | E2E v1 = supervised direct-signal policy | Per-direction triple-barrier net-R labels executed through `signal_fn`; deterministic, <1 GPU-hr, emits round rows `summarize`/gates already consume; add raw non-SMC features; defer PPO/DreamerV3 |
 
 Blocking issues resolved in v1 design below:
-1. Funding: keep fail-closed; define a **funding-covered window protocol**
-   (`e2e_funded_windows_v1`) and scope all E2E training/eval/scaling to it.
-   Historical funding backfill is v2. Pre-coverage clean-v1 runs remain
-   diagnostic only.
+1. Funding: fail-closed, with **two** protocols — `e2e_funded_windows_v1`
+   (460-day span, works with a short funding history) and
+   `e2e_full_windows_v1` (clean-v1 pack geometry, enabled once the funding
+   backfill closed the gap).  `scripts/e2e_cycle.py --protocol auto` picks
+   the full pack when funding covers the lake's first bar.
 2. Labels: E2E labels include funding and mirror the live/simulator exit path
    (TP2 market, no timeout, policy-A fallback). clean-v1 files are not modified.
 3. Feature set: add raw non-SMC scale-free features (returns, realized vol,
@@ -61,6 +67,26 @@ Blocking issues resolved in v1 design below:
    spread; fit power law on loss only, empirical curves for OOS metrics.
 5. Deployment: registry verifies sha256 + manifest; inference adapter has a
    demo-only guard and independent risk caps; no order placement in v1.
+
+
+### Measured after implementation (2026-12-24/25 lake)
+
+| Run | Protocol | OOS trades | OOS EV | PF | maxDD | Gates |
+|---|---|---|---|---|---|---|
+| B0 frozen SMC v5 | funded (460d) | 767 | −56.71 | 0.857 | 46.4% | REJECT |
+| B0 frozen SMC v5 | full pack | 3,282 | −10.82 | 0.908 | 45.0% | REJECT |
+| B2 E2E policy (TCN h16-l2, 40 steps) | funded (460d) | 1,820 | −32.76 | 0.912 | 35.1% | REJECT |
+| B2 E2E policy (TCN h16-l2, 40 steps) | full pack | 5,865 | −5.13 | 0.912 | 35.1% | REJECT |
+
+Reading: the E2E policy trades more often and roughly halves the per-trade
+loss relative to the frozen baseline, but the result is still negative, so
+the gates reject it and no version is activated.  These runs are smoke-scale
+(40 optimizer steps, one seed); the point is that the loop is wired and
+honest, not that it has an edge.  The scaling sweep (33 cells over data_size,
+model_size and compute, 3 seeds each) shows the validation loss is flat in
+data size (alpha ≈ 0.01) and mildly decreasing in model size (alpha ≈ 0.15,
+ r² 0.95), i.e. no evidence that more data or more parameters creates
+trading value at this scale.
 
 ## 3. Chosen E2E v1 design
 
@@ -177,21 +203,28 @@ flowchart LR
 
 ## 5. Roadmap (user plan → milestones)
 
-1. **M1 (this branch)**: data layer + funded protocol + experiment ledger +
-   gate helper + Kaggle packaging + B0 reproduction + B1/B2 wiring; no
-   promotion. Extension: sync funding/mark in `bybit_lab/automation`.
-2. **M2**: LightGBM meta-label training through the same protocol, champion/
-   challenger comparison on funded data, deterministic daily cycle replacing
-   the LLM research stage on the VPS.
-3. **M3**: TCN E2E direct policy (this v1) → offline RL experiments with
-   realistic fills/funding; compare vs LightGBM and SMC baseline.
-4. **M4**: Scaling Law matrix on Kaggle → RSSM/DreamerV3 world model + learned
-   exits/target positions → Demo forward observation (≥90 days) → manual release.
+1. **M1 — delivered on this branch**: data layer (causal 41-feature panel,
+   per-direction triple-barrier labels with funding), both window protocols,
+   causal threshold selection, neural policy (MLP/TCN/Transformer), frozen-gate
+   evaluation, scaling sweep with power-law fit, immutable registry, demo-only
+   inference adapter, SQLite ledger, deterministic cycle runner, Kaggle
+   dataset/kernel packaging (published and run end to end), funding backfill.
+   No promotion: gates REJECT and the active pointer stays null.
+2. **M2**: LightGBM meta-label (B1) re-wired through the same protocol for a
+   like-for-like comparison against B0/B2; champion/challenger comparison on
+   the full pack; replace the VPS LLM research stage with the deterministic
+   cycle (keeping ledger/views/gatekeeper/registry/systemd).
+3. **M3**: offline-RL experiments with realistic fills/funding on top of the
+   same environment; larger training budgets on Kaggle GPU; a real scaling
+   matrix (≥3 seeds × 4 levels per axis) as the recorded evidence.
+4. **M4**: RSSM/DreamerV3 world model + learned exits/target positions →
+   Demo forward observation (≥90 days) → manual release (L4).
 
 ## 6. Non-goals / v2
 - No automatic live promotion; no live API keys on Kaggle or in the research
   tree; Demo only.
-- No funding backfill in v1 (historical Bybit funding pagination is v2).
+- No RSSM/DreamerV3 world model, no learned exits, no target-position
+  environment in v1 (see section 3 and `docs/E2E_V1_SPEC.md`).
 - No large LLM loop in the daily path; optional low-frequency review only.
 - No claim of alpha: E2E v1 is a measurement/research instrument. Expected
   verdict on current data is REJECT/ABSTAIN until validated.
