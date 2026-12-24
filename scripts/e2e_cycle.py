@@ -221,14 +221,14 @@ def cmd_folds(args: argparse.Namespace) -> int:
     )
     summary["experiment_id"] = experiment_id
     summary["config"] = cfg.to_dict()
-    (out_dir / "summary.json").write_text(
-        json.dumps(summary, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+    summary["thresholds"] = ctx.get("thresholds", {})
+    summary["protocol_name"] = ctx.get("protocol")
     _log(f"gates: {json.dumps(summary['gate']['checks'])}")
     _log(f"gate pass = {summary['gate']['pass']}  oos_trades="
          f"{summary['overall_oos']['trades']}  oos_ev={summary['overall_oos']['net_expectancy']:.4f}")
 
-    summary["thresholds"] = ctx.get("thresholds", {})
-    summary["protocol_name"] = ctx.get("protocol")
+    # (thresholds/protocol are attached above; the summary is rewritten after
+    # registration so the artifact on disk matches the ledger and registry.)
 
     # Register the trained fold artifacts as *candidates* (never activated).
     registry = Registry(args.registry)
@@ -247,6 +247,13 @@ def cmd_folds(args: argparse.Namespace) -> int:
         )
         _log(f"registered candidate {manifest['strategy_version']} "
              f"(active pointer untouched)")
+
+    # Rewrite the summary so the file on disk carries the thresholds, the
+    # protocol name and the registered candidate versions.
+    summary["registered_versions"] = sorted(
+        f"{experiment_id}-{tag.replace(':', '-')}" for tag in ctx.get("artifacts", {}))
+    (out_dir / "summary.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
 
     if ledger is not None and run_id is not None:
         verdict = "PASS" if summary["gate"]["pass"] else "REJECT"
