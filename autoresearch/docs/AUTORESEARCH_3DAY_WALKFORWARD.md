@@ -20,13 +20,13 @@ Keep the Bybit SMC v5 port continuously re-evaluated as new Bybit data arrives, 
 
 ## 3. Data refresh (Bybit only)
 
-- Source: Bybit V5 public REST `/v5/market/kline`, `category=linear`, `interval=15`, symbols `BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT`.
+- Source: Bybit V5 public REST `/v5/market/kline`, `category=linear`, `interval=15`, symbols `BTCUSDT, ETHUSDT, BNBUSDT`.
 - Script: `scripts/refresh_bybit_data.py` writes:
   `{BYBIT_DATA_ROOT}/{SYMBOL}/15m/{SYMBOL}_15m.parquet`
   with columns `timestamp, datetime, open, high, low, close, volume, quote_volume`.
 - Incremental: reads existing parquet, fetches from the last closed bar onward, deduplicates by timestamp.
 - Validation before training: strictly increasing timestamps, no duplicates, OHLC envelope, positive prices, non-negative volumes, 15m grid alignment, no still-forming bar.
-- Never mix OKX or any other exchange OHLCV. Funding is optional and must be disclosed when missing.
+- Never mix another exchange's OHLCV. Funding is optional and must be disclosed when missing.
 
 ## 4. Rolling walk-forward with purge + embargo
 
@@ -34,8 +34,8 @@ For every fold defined by cutoff `T`:
 
 1. **Eligible labels only**: feature close `< T - purge`, outcome close `<= T - embargo`.
    Current harness defaults: `PURGE_BARS=4`, `EMBARGO_BARS=4` (15m bars), with slower features/longer holds requiring longer purge.
-2. **Windows**: use a rolling or expanding 12–24 month history. Weight recent windows per contract (recent 1m highest, prior month next, older 1y lowest).
-3. **Train / validation**: training = history before validation tail; validation = last 1–3 months immediately before `T`. Select gate params / model variant / threshold on validation only.
+2. **Windows (pack contract, `windows.py`)**: five weighted windows ending at D-32 (W_m1 1.00, W_m2 0.50, W_1y 0.10, W_2y 0.05, W_25y 0.02); the last two local days [D-2, T] are the final holdout, never trained on.
+3. **Train / validation**: training = weighted windows only; validation = [D-32, D-3), weight zero, never fitted. Select gate params / model variant / threshold on validation only.
 4. **Freeze** the candidate (params hash, feature list, data snapshot, model seed).
 5. **Evaluate OOS** after `T` (slice OOS half or next locked window). Never re-fit or re-select after seeing OOS.
 6. **Holdout**: reserve the last 12 months as final holdout; do not tune on it. If the task contract requires the 1y window in training, explicitly document the boundary conflict and keep an untouched slice holdout.

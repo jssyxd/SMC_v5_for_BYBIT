@@ -1,0 +1,186 @@
+{
+  "meta": {
+    "title": "P1 alpha candidate pre-registration (feature lab)",
+    "written_before_evaluation": true,
+    "written_at_utc": "2026-12-24",
+    "evaluation_window": "validation only: sample feature_close_ms < C AND label outcome_close_ms < C",
+    "holdout_start_C": "2025-12-21T20:45:00Z",
+    "holdout_start_C_ms": 1766349900000,
+    "T_definition": "last closed 15m bar close in W:/database bybit_perpetuals",
+    "T_value_ms": 1798058700000,
+    "T_value_utc": "2026-12-23T20:45:00Z",
+    "C_definition": "T - 2d - 365d",
+    "label": "triple-barrier net_R from port_strategy._simulate_outcome (SL/TP1/TP2/strategy-A, maker/taker fees, 2bps taker slip)",
+    "data_sources_allowed": [
+      "W:/database/03_governed_lake/v2_parquet_lake/crypto/bybit_perpetuals/{SYM}/15m (OHLCV)",
+      "W:/database/03_governed_lake/v2_parquet_lake/crypto/funding_rate_bybit/{SYM}"
+    ],
+    "cryptohftdata_derived": "not present on VPS /opt/smc-v5-data/crypto_hft -> orderflow & liquidation marked not evaluated",
+    "multiple_testing": {
+      "within_family": "Benjamini-Hochberg FDR q-values",
+      "global": "Bonferroni alpha = 0.05 / (number of evaluable hypotheses)",
+      "alpha": 0.05
+    },
+    "recommendation_rule": "Final schema = 15 base scale-free features + new candidates that PASS (BH-FDR q < 0.05 AND raw p < Bonferroni threshold); total capped at 20. Orderflow/liquidation excluded unless cryptohft data appears."
+  },
+  "hypotheses": [
+    {
+      "id": "H01",
+      "family": "carry_funding",
+      "feature": "funding_rate",
+      "direction_aligned": true,
+      "causal_definition": "d * f(t), where f(t) is the most recent Bybit 8h funding rate settled at ts_event <= close_ms(t). d = candidate direction (+1 long / -1 short). Uses only funding settled on or before bar t.",
+      "expected_sign": "negative",
+      "mechanism": "paying the crowded side's carry predicts mean-reversion; crowded-long long-candidates and crowded-short short-candidates underperform",
+      "metric": "Spearman IC vs net_R",
+      "test": "two-sided t-test on Fisher-transformed IC, df = n-2",
+      "data_window_note": "funding lake starts 2025-09-10 -> only the final ~3.4 months of validation carry funding features"
+    },
+    {
+      "id": "H02",
+      "family": "carry_funding",
+      "feature": "funding_z",
+      "direction_aligned": true,
+      "causal_definition": "d * z(t), where z(t) = (f(t) - mean(trailing 21 settled funding events)) / std(trailing 21 settled funding events), min 5 events. Computed on the settled funding series only, then asof-joined to bars.",
+      "expected_sign": "negative",
+      "mechanism": "extreme (z-scored) funding marks crowding; extreme crowding predicts reversal against the crowded side",
+      "metric": "Spearman IC vs net_R",
+      "test": "two-sided t-test on Fisher-transformed IC, df = n-2",
+      "data_window_note": "same funding start limit as H01"
+    },
+    {
+      "id": "H03",
+      "family": "carry_funding",
+      "feature": "basis_proxy",
+      "direction_aligned": true,
+      "causal_definition": "d * b(t), where b(t) = mean(trailing 3 settled funding events) (~24h carry). premium-index-price kline is not present in the lake, so basis is proxied by smoothed funding.",
+      "expected_sign": "negative",
+      "mechanism": "smoothed 24h carry is a slower crowding/basis signal; high carry in the candidate direction predicts underperformance",
+      "metric": "Spearman IC vs net_R",
+      "test": "two-sided t-test on Fisher-transformed IC, df = n-2",
+      "data_window_note": "same funding start limit as H01"
+    },
+    {
+      "id": "H04",
+      "family": "btc_spillover",
+      "feature": "btc_ret4",
+      "direction_aligned": true,
+      "causal_definition": "d * r_btc_4(t), where r_btc_4(t) = BTC close(t)/close(t-4) - 1 (BTC 1h return). Defined for ETH/BNB only; NaN for BTC (BTC is the market, no self-spillover).",
+      "expected_sign": "positive",
+      "mechanism": "BTC momentum spills into alts; a candidate aligned with BTC's recent 1h move is more likely to win",
+      "metric": "Spearman IC vs net_R",
+      "test": "two-sided t-test on Fisher-transformed IC, df = n-2",
+      "data_window_note": "spillover features restricted to alt symbols"
+    },
+    {
+      "id": "H05",
+      "family": "btc_spillover",
+      "feature": "btc_atr_ratio",
+      "direction_aligned": false,
+      "causal_definition": "BTC ATR14(t) / ATR50(t) (Wilder). Defined for ETH/BNB only.",
+      "expected_sign": "negative",
+      "mechanism": "high BTC ATR ratio = BTC regime expansion; alt candidates tend to whipsaw and lose during BTC-led volatility",
+      "metric": "Spearman IC vs net_R",
+      "test": "two-sided t-test on Fisher-transformed IC, df = n-2",
+      "data_window_note": "spillover features restricted to alt symbols"
+    },
+    {
+      "id": "H06",
+      "family": "btc_spillover",
+      "feature": "alt_beta",
+      "direction_aligned": false,
+      "causal_definition": "96-bar rolling OLS beta of alt log-return on BTC log-return. Defined for ETH/BNB only.",
+      "expected_sign": "positive",
+      "mechanism": "high-beta alts amplify the trend; in trend regimes high-beta alts earn higher net_R",
+      "metric": "Spearman IC vs net_R",
+      "test": "two-sided t-test on Fisher-transformed IC, df = n-2",
+      "data_window_note": "spillover features restricted to alt symbols"
+    },
+    {
+      "id": "H07",
+      "family": "btc_spillover",
+      "feature": "alt_rank",
+      "direction_aligned": true,
+      "causal_definition": "d * rank_16(t), where rank_16(t) is the cross-sectional rank across BTC/ETH/BNB of the alt's trailing 16-bar return, in [-0.5, 0.5]. Defined for ETH/BNB only.",
+      "expected_sign": "positive",
+      "mechanism": "relative strength: an alt outperforming peers keeps trending, so candidates aligned with the relative winner win more",
+      "metric": "Spearman IC vs net_R",
+      "test": "two-sided t-test on Fisher-transformed IC, df = n-2",
+      "data_window_note": "overlaps existing v27 cross-sectional d*ret16 rank (base index 13); kept to measure marginal value"
+    },
+    {
+      "id": "H08",
+      "family": "vol_regime",
+      "feature": "atr_pctile",
+      "direction_aligned": false,
+      "causal_definition": "fraction of the trailing 96-bar ATR14 window strictly below the current ATR14, in [0,1].",
+      "expected_sign": "positive",
+      "mechanism": "SMC is trend-following; ATR14 in the top of its trailing range marks a volatility expansion that confirms trend and raises net_R",
+      "metric": "Spearman IC vs net_R",
+      "test": "two-sided t-test on Fisher-transformed IC, df = n-2",
+      "data_window_note": null
+    },
+    {
+      "id": "H09",
+      "family": "vol_regime",
+      "feature": "rv4",
+      "direction_aligned": false,
+      "causal_definition": "sample std of trailing 4-bar log returns (1h realized vol).",
+      "expected_sign": "positive",
+      "mechanism": "short-horizon realized vol captures the same regime expansion as H08 at faster time scale",
+      "metric": "Spearman IC vs net_R",
+      "test": "two-sided t-test on Fisher-transformed IC, df = n-2",
+      "data_window_note": null
+    },
+    {
+      "id": "H10",
+      "family": "vol_regime",
+      "feature": "rv16",
+      "direction_aligned": false,
+      "causal_definition": "sample std of trailing 16-bar log returns (4h realized vol).",
+      "expected_sign": "positive",
+      "mechanism": "slower realized-vol regime; distinguishes quiet vs active sessions",
+      "metric": "Spearman IC vs net_R",
+      "test": "two-sided t-test on Fisher-transformed IC, df = n-2",
+      "data_window_note": null
+    },
+    {
+      "id": "H11",
+      "family": "session",
+      "feature": "session",
+      "direction_aligned": false,
+      "causal_definition": "UTC hour-of-day bucket 0-23 of bar t's close. Categorical; model encoding would be sin/cos of hour (2 scalar features).",
+      "expected_sign": "none",
+      "mechanism": "liquidity and regime vary by session; net_R differs systematically across hours of day",
+      "metric": "Kruskal-Wallis H across 24 hour buckets; effect size = epsilon^2 = H/(n-1)",
+      "test": "Kruskal-Wallis (chi2, df = 23)",
+      "data_window_note": null
+    },
+    {
+      "id": "H12",
+      "family": "orderflow",
+      "feature": "taker_buy_imbalance",
+      "direction_aligned": true,
+      "causal_definition": "d * (taker buy vol - taker sell vol)/(taker buy vol + taker sell vol) over the trailing window, from cryptohftdata trades_1m derived files.",
+      "expected_sign": "positive",
+      "mechanism": "aggressive taker flow in the candidate direction predicts continuation",
+      "metric": "Spearman IC vs net_R",
+      "test": "two-sided t-test on Fisher-transformed IC, df = n-2",
+      "status": "not_evaluated",
+      "reason": "cryptohftdata derived files absent on VPS (/opt/smc-v5-data/crypto_hft)"
+    },
+    {
+      "id": "H13",
+      "family": "liquidation",
+      "feature": "liquidation_spike",
+      "direction_aligned": false,
+      "causal_definition": "trailing-window liquidation magnitude (USDT) z-score from cryptohftdata liquidation derived files.",
+      "expected_sign": "negative",
+      "mechanism": "liquidation cascades mark forced selling; elevated liquidation predicts adverse continuation/volatility for SMC candidates",
+      "metric": "Spearman IC vs net_R",
+      "test": "two-sided t-test on Fisher-transformed IC, df = n-2",
+      "status": "not_evaluated",
+      "reason": "cryptohftdata derived files absent on VPS (/opt/smc-v5-data/crypto_hft)"
+    }
+  ]
+}

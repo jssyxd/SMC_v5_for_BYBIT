@@ -30,7 +30,7 @@ python3 scripts/quant_stack_proto.py all
 
 ### 1.1 Qlib 导出/回读 [已验证]
 
-- 导出 4 标的（BTC/ETH/SOL/BNB）15m、175,295 根/标的，字段 `open/high/low/close/volume/factor`，总大小 20MB。
+- 导出 3 标的（BTC/ETH/BNB）15m、175,295 根/标的，字段 `open/high/low/close/volume/factor`，总大小 20MB。
 - 布局严格对齐 `microsoft/qlib/scripts/dump_bin.py`：`calendars/15m.txt`（`YYYY-MM-DD HH:MM:SS`）、`instruments/all.txt`（`SYMBOL\tstart\tend`）、`features/<sym>/<field>.15m.bin`（首 float32 为起始 calendar index，其后为值）。
 - 回读校验：`bin_format_and_values_match_source = true`，4 标的 `max_abs_diff = 0.0`。
 - `pyqlib` 未安装，故 Qlib 运行时（provider/config）兼容性未测试 [推断]；此导出目前只证明格式正确、成本极低（可随时重跑）。

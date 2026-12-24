@@ -2,7 +2,7 @@
 gate + validation-selected retrainable SMC gate parameters.
 
 Protocol (matches 3/4/5/6 task files):
-  * Symbols: Bybit USDT-linear perpetuals BTCUSDT/ETHUSDT/SOLUSDT/BNBUSDT, 15m.
+  * Symbols: Bybit USDT-linear perpetuals BTCUSDT/ETHUSDT/BNBUSDT, 15m.
   * Primary signals: SMC v5 score + Dirichlet evidence gate (frozen geometry:
     ATR14/50, EMA20/50/96, VOL SMA20, pullback 0.5ATR, entry offset 0.20ATR,
     SL=max(1.5*ATR14,0.5%), TP1=1.5R 30%, TP2=2.0R 70%, policy A, risk 1%,
@@ -24,8 +24,9 @@ Protocol (matches 3/4/5/6 task files):
     aligned/other score, u, C, max belief, ATR ratio, clipped volume ratio,
     direction-aligned CLV, EMA20/50/96 distances / ATR, 1/4/16-bar returns
     normalized by ATR, bar range / ATR.
-  * Weights: contract recency window weight (W_m1 1.0 / W_m2 0.5 / W_1y 0.1)
-    times label uniqueness (1/concurrency).
+  * Weights: pack recency window weight (W_m1 1.00 / W_m2 0.50 / W_1y 0.10 /
+    W_2y 0.05 / W_25y 0.02, windows.py) times label uniqueness (1/concurrency).
+    Validation [D-32, D-3) is selection-only, weight zero, never fitted.
   * Outputs: predicted expected net R (gate) plus a Platt-calibrated win
     probability fitted on validation (diagnostic).
   * Cost overlay: funding is applied by the benchmark from the Bybit funding
@@ -41,6 +42,7 @@ import numpy as np
 import pandas as pd
 
 from smc import params, specs
+from windows import pack_windows, validation_window, weighted_window_list
 
 BAR_MS = 900_000
 DAY_MS = 86_400_000
@@ -57,11 +59,12 @@ TP2_R = 2.0
 TP1_FRACTION = 0.30
 TP2_FRACTION = 0.70
 VAL_DAYS = 30
+VAL_GAP_MS = DAY_MS
 VAL_KEEP_FRACTION = 0.40
 MIN_VAL_TRADES = 30
 BASELINE_VARIANT = "l1_n120_l7"
 ONE_SE_MARGIN = True
-MIN_SCORE = {"BTCUSDT": 60.0, "ETHUSDT": 60.0, "SOLUSDT": 58.0, "BNBUSDT": 60.0}
+MIN_SCORE = {"BTCUSDT": 60.0, "ETHUSDT": 60.0, "BNBUSDT": 60.0}
 # Candidate pool / gate parameter grid (frozen geometry; these are the only
 # retrainable knobs).  Pool is deliberately wider than the selected gate so
 # the meta-label can learn from rejected candidates as well.
@@ -98,10 +101,10 @@ CS_COLUMNS = (0, 5, 6, 7, 8, 12, 13)  # base15 indices ranked cross-sectionally
 
 
 def _cross_sectional_features(market) -> dict:
-    """Per-bar cross-sectional ranks (across BTC/ETH/SOL/BNB) of 7 base features.
+    """Per-bar cross-sectional ranks (across BTC/ETH/BNB) of 7 base features.
 
-    Ranks use only information at the same bar index across the 4 symbols, so
-    they are strictly causal.  Values in [-0.5, 0.5].
+    Ranks use only information at the same bar index across the 3 configured
+    symbols, so they are strictly causal.  Values in [-0.5, 0.5].
     """
     key = (str(specs.BYBIT_DATA_ROOT), int(len(market.close_ms)))
     if key in _CS_CACHE:
@@ -132,31 +135,44 @@ def ts_ms(s: str) -> int:
     return int(t.value // 10**6)
 
 
-DEFAULT_WINDOWS = (
-    ("W_m1", ts_ms("2026-11-20T00:00:00Z"), ts_ms("2026-12-20T00:00:00Z"), 1.0),
-    ("W_m2", ts_ms("2026-09-20T00:00:00Z"), ts_ms("2026-11-20T00:00:00Z"), 0.5),
-    ("W_1y", ts_ms("2025-09-20T00:00:00Z"), ts_ms("2026-09-20T00:00:00Z"), 0.1),
-)
+_PACK_ANCHOR = pack_windows(ts_ms("2026-12-24T02:30:00Z"))
+DEFAULT_WINDOWS = tuple(weighted_window_list(_PACK_ANCHOR))
+DEFAULT_VALIDATION = validation_window(_PACK_ANCHOR)
 WINDOWS = DEFAULT_WINDOWS
+VALIDATION_WINDOW = DEFAULT_VALIDATION
 WINDOW_MIN = min(w[1] for w in WINDOWS)
-WINDOW_MAX = max(w[2] for w in WINDOWS)
+WINDOW_MAX = max(max(w[2] for w in WINDOWS), VALIDATION_WINDOW[1])
 
 
-def configure_windows(windows=None) -> None:
+def configure_windows(windows=None, validation=None) -> None:
     """Override the training windows and reset every cached dataset/fold.
 
-    windows: sequence of (name, start_ms, end_ms, weight).  Samples outside all
-    windows carry weight zero and never enter any fit.  Pass None to restore the
-    frozen v27 defaults.  Fold and gate caches are keyed by cutoff only, so they
-    must be cleared together with the dataset cache.
+    windows: chronological (name, start_ms, end_ms, weight) tuples.  Samples
+    outside them carry weight zero and never enter a fit.  validation: optional
+    (start_ms, end_ms) selection-only window; samples in it keep weight zero
+    and are used only for variant/threshold/gate selection.  Pass None for both
+    to restore the pack anchor defaults.  Fold and gate caches are keyed by
+    cutoff only, so they must be cleared with the dataset cache.
     """
-    global WINDOWS, WINDOW_MIN, WINDOW_MAX
-    WINDOWS = DEFAULT_WINDOWS if windows is None else tuple(windows)
+    global WINDOWS, VALIDATION_WINDOW, WINDOW_MIN, WINDOW_MAX
+    if windows is None and validation is None:
+        WINDOWS, VALIDATION_WINDOW = DEFAULT_WINDOWS, DEFAULT_VALIDATION
+    else:
+        WINDOWS = DEFAULT_WINDOWS if windows is None else tuple(windows)
+        VALIDATION_WINDOW = ((0, 0) if validation is None
+                             else (int(validation[0]), int(validation[1])))
     WINDOW_MIN = min(w[1] for w in WINDOWS)
-    WINDOW_MAX = max(w[2] for w in WINDOWS)
+    WINDOW_MAX = max(max(w[2] for w in WINDOWS), VALIDATION_WINDOW[1])
     _DATASET_CACHE.clear()
     _FOLD_CACHE.clear()
     _GATE_CACHE.clear()
+
+
+def configure_pack_windows(t_close_ms: int, cycle_date=None) -> dict:
+    """Configure the pack windows for one research cycle; returns the pack."""
+    pack = pack_windows(t_close_ms, cycle_date)
+    configure_windows(weighted_window_list(pack), validation_window(pack))
+    return pack
 
 
 def candidate_params(taker_slippage_bps: float = 2.0) -> params.StrategyParams:
@@ -171,6 +187,7 @@ def candidate_params(taker_slippage_bps: float = 2.0) -> params.StrategyParams:
 
 
 def _window_weight(close_ms: int) -> float:
+    """Time weight for a decision-time close; zero outside weighted windows."""
     for _name, start, end, w in WINDOWS:
         if start <= close_ms < end:
             return w
@@ -411,15 +428,13 @@ def _build_dataset(market) -> list[dict]:
         long_ok = (sl >= POOL_SCORE_MIN) & (sl > ss)
         short_ok = (ss >= POOL_SCORE_MIN) & (ss > sl)
         gate_ok = (u <= POOL_U_MAX) & (c_conf < POOL_C_MAX) & (np.maximum(bb, be) >= POOL_BELIEF_MIN)
-        in_window = (close_ms >= WINDOW_MIN) & (close_ms < WINDOW_MAX)
-        cand_idx = np.flatnonzero(ready & gate_ok & (long_ok | short_ok) & in_window)
+        in_range = (close_ms >= WINDOW_MIN) & (close_ms < WINDOW_MAX)
+        cand_idx = np.flatnonzero(ready & gate_ok & (long_ok | short_ok) & in_range)
         spec = specs.INSTRUMENT_SPECS[s]
         for i in cand_idx:
             i = int(i)
             d = 1 if long_ok[i] else -1
             w = _window_weight(int(close_ms[i]))
-            if w <= 0:
-                continue
             out = _simulate_outcome(arrs, i, d, spec)
             if out is None:
                 continue
@@ -449,7 +464,7 @@ def _select_base_gate(market, cutoff_ms: int) -> dict:
     from smc import metrics, simulator
     from smc import params as smc_params
     val_start = cutoff_ms - VAL_DAYS * DAY_MS
-    val_end = cutoff_ms - PURGE_MS
+    val_end = cutoff_ms - VAL_GAP_MS
     best_obj = -1e18
     best_cfg = None
     best_n = 0
@@ -470,7 +485,7 @@ def _select_base_gate(market, cutoff_ms: int) -> dict:
     if best_cfg is None:
         best_cfg = (0.30, 0.30, 60.0)
     # Coordinate refinement of per-symbol min_score on the same validation
-    # window (the OKX live config also uses per-symbol min_score 60/60/58/60).
+    # window (per-symbol min_score over the three-instrument universe).
     u_b, c_b, ms_b = best_cfg
     ms_map = {s: float(ms_b) for s in specs.SYMBOLS}
     best_mm = None
@@ -532,19 +547,20 @@ def _fit_fold(market, samples: list[dict], cutoff_ms: int) -> dict:
            and r["x"][0] >= ms_map[r["symbol"]] / 100.0 - 1e-12]
     elig = [r for r in sub
             if r["feature_close_ms"] < cutoff_ms - PURGE_MS
-            and r["outcome_close_ms"] <= cutoff_ms - EMBARGO_MS
-            and r["window_weight"] > 0]
+            and r["outcome_close_ms"] <= cutoff_ms - EMBARGO_MS]
     info["n_eligible"] = len(elig)
     if len(elig) < 200:
         info["reason"] = "insufficient_eligible"
         return {"base": base, "model": None, "threshold": None, "calib": (1.0, 0.0), "info": info}
     val_floor = cutoff_ms - VAL_DAYS * DAY_MS
-    tr = [r for r in elig if r["outcome_close_ms"] < val_floor]
-    val = [r for r in elig if r["outcome_close_ms"] >= val_floor]
+    val_ceiling = cutoff_ms - VAL_GAP_MS
+    tr = [r for r in elig if r["outcome_close_ms"] < val_floor and r["window_weight"] > 0]
+    val = [r for r in elig if val_floor <= r["outcome_close_ms"] < val_ceiling]
     if len(tr) < 150 or len(val) < 60:
         ordered = sorted(elig, key=lambda r: r["outcome_close_ms"])
         n_val = max(30, int(0.20 * len(ordered)))
-        tr, val = ordered[:-n_val], ordered[-n_val:]
+        val = ordered[-n_val:]
+        tr = [r for r in ordered[:-n_val] if r["window_weight"] > 0]
     info.update({"n_train": len(tr), "n_val": len(val)})
     X_tr = np.vstack([r["x"] for r in tr])
     r_tr = np.array([r["net_r"] for r in tr], dtype=float)

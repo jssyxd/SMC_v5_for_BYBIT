@@ -8,16 +8,16 @@
   "data": {
     "exchange": "bybit",
     "category": "linear",
-    "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"],
+    "symbols": ["BTCUSDT", "ETHUSDT", "BNBUSDT"],
     "timeframe": "15m",
     "lookback_days_default": 760
   },
   "protocol": {
     "walk_forward": "rolling",
-    "train_validation": "last 1-3 months of pre-cutoff history; validation tail selects params",
+    "train_validation": "pack weighted windows W_m1..W_25y end at D-32; validation [D-32,D-3) selects params only",
     "purge_bars": 4,
     "embargo_bars": 4,
-    "holdout": "locked final 12 months; never touched by selection",
+    "holdout": "final two local days [D-2, T] excluded from all fitting; evaluated once",
     "model": "SMC primary signal + triple-barrier meta-label LightGBM (small) / linear, calibrated",
     "costs": ["maker_fee", "taker_fee", "funding", "slippage_0_2_5_bps", "spread_proxy"],
     "gates": {

@@ -13,6 +13,6 @@ BYBIT_DATA_ROOT="$BYBIT_DATA_ROOT" BYBIT_LAB_ROOT="$(cd .. && pwd)/bybit_lab" ba
 - Net expectancy, PnL, PF, Sharpe, Calmar, max DD, win rate (diagnostic only).
 - Costs: maker 2.0 bps / taker 5.5 bps per side; slippage 0/2/5 bps; funding overlay; spread/queue/partial-fill caveats.
 - Ablation: remove ML gate, factor/feature group, recency weights, purge/embargo sensitivity.
-- Compare OKX live CSV post-hoc only; no mixed data.
+- Benchmark comparison against the Champion summary is fail-closed; missing benchmark is INVALID_BENCHMARK.
 
 **Gate**: OOS net EV 95% LCB > 0; PF > 1.2; DD cap; min trades; rolling 3m stability.

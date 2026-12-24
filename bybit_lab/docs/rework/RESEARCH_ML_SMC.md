@@ -94,7 +94,7 @@
 | 在线 ML 库 | River（`online-ml/river`） | ✅ 读取 README | `learn_one` / `predict_one`、drift detection、progressive validation；README 自己说“多数情况 batch 就够”，只在需要不重读历史或概念漂移时用 online。 |
 | 重训 vs 不重训 | *When Drift Does Not Warrant Retraining*（ACM ICAIF 2026, DOI 10.1145/3858063.3858710） | ◐（ACM 403；搜索摘要） | 测试“冻结 / 用可观测市场状态做 in-context 条件化 / 重训”三者各自适用区间；提醒不要默认“漂移就重训”。 |
 | Bybit 资金费历史 | Bybit V5 API `GET /v5/market/funding/history`（官方文档） | ✅ | 可回补历史 funding rate（200/request，`startTime`/`endTime`）；当前 lake 只有 OHLCV，模拟器未计 funding。 |
-| Bybit 公开历史数据 / LOB | Bybit history-data 页面；arXiv 2506.05764 | ✅ 页面 / ✅ 摘要 | 公开门户存在；arXiv 2506.05764 用 Bybit 公开 100ms LOB（单日 2025-01-30，BTC/ETH/SOL）说明 LOB 数据可取但需另行采集，且其结果显示在预处理/特征工程到位后简单模型可匹配/超过复杂网络（单日 80/20 split，证据强度有限）。本仓库 governed lake 仍只有 OHLCV。 |
+| Bybit 公开历史数据 / LOB | Bybit history-data 页面；arXiv 2506.05764 | ✅ 页面 / ✅ 摘要 | 公开门户存在；arXiv 2506.05764 用 Bybit 公开 100ms LOB（单日 2025-01-30，BTC/ETH）说明 LOB 数据可取但需另行采集，且其结果显示在预处理/特征工程到位后简单模型可匹配/超过复杂网络（单日 80/20 split，证据强度有限）。本仓库 governed lake 仍只有 OHLCV。 |
 
 ### 1.6 可借用 / 不可借用
 
@@ -437,10 +437,10 @@ def recover():
 | 0.5 | 6.75 | 7.4 | ±35.3pp |
 
 - N=200 且 ρ=0.3 时：DEFF=15.70、N_eff=12.7、半宽 ±26.9pp——即使 200 回合，相关 4 品种下仍然很宽。
-- 实际仓位的 4 个 symbol（BTC/ETH/SOL/BNB）应报告两向聚类 SE（symbol × month block）和 block bootstrap；注：symbol 聚类只有 G=4 个 cluster，CI 应使用 t(G−1) 临界值（双侧 3.182 / 单侧 2.353）而非 1.96。
+- 实际仓位的 3 个 symbol（BTC/ETH/BNB）应报告两向聚类 SE（symbol × month block）和 block bootstrap；注：symbol 聚类只有 G=3 个 cluster，CI 应使用 t(G−1) 临界值而非 1.96。
 - 实证参考（本仓库基线 OOS，`artifacts/baseline_monthly/all_trades.csv`，本次直接重算）：
   - `n=11,418`，`net_pnl` 均值 −24.90 USDT；naive SE 8.50（95% CI −41.6…−8.2），**symbol-cluster SE 21.62**，block-cluster SE 8.56，two-way SE 21.67；
-  - 各 symbol 净 EV 差异极大：SOL +24.24、ETH −11.47、BTC −50.33、BNB −70.98 USDT/回合——证明不能把 4 个品种当独立样本；
+  - 各 symbol 净 EV 差异极大：ETH −11.47、BTC −50.33、BNB −70.98 USDT/回合——证明不能把 3 个品种当独立样本；
   - WR 39.16%：naive 半宽 ±0.90pp，symbol-cluster ±1.31pp，block-cluster ±1.02pp。
 - 另注：`smc/metrics.py` 里 `net_expectancy_wilson_lb` 当前实现为 `mean − 1.96·SE`（不是 Wilson，且没有聚类/重叠修正）；改造时建议改名 `net_expectancy_normal_lb`，新增 `net_expectancy_cluster_lcb` 与 `block_bootstrap_lcb`，避免误读。
 
@@ -506,7 +506,7 @@ def recover():
 
 ### P3（若有信号或 ML 负结果后的最高价值方向）：数据与标签改进
 
-6. **Funding 数据**：用 Bybit `/v5/market/funding/history`（官方文档已核验）回补 BTC/ETH/SOL/BNB 资金费，加入模拟器成本（按持仓跨 8h 结算计费）与特征（当前/过去 funding、funding 变化）；重跑基线确认资金费对 EV 的影响量级。
+6. **Funding 数据**：用 Bybit `/v5/market/funding/history`（官方文档已核验）回补 BTC/ETH/BNB 资金费，加入模拟器成本（按持仓跨 8h 结算计费）与特征（当前/过去 funding、funding 变化）；重跑基线确认资金费对 EV 的影响量级。
 7. **LOB/逐笔数据评估**：当前 governed lake 无 L2；arXiv 2506.05764 表明 Bybit 公开 LOB 可获取但需另行采购/采集（单日样例不含 5 年）；记录为数据缺口，不把付费/不可得数据写进承诺。若未来有 L2，再评估浅层 LOB 特征/模型（先做 §1 的对照与成本）。
 8. **标签/状态变量**：在**冻结几何**前提下（不改 TP/SL/30-70），测试预注册的辅助任务/状态变量（如 regime/session/volatility state、跨资产 BTC lead-lag），以及 meta-labeling 的 size 模型（side 仍由 SMC）。任何改动进 trial ledger。
 

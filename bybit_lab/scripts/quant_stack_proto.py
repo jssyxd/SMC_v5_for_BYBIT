@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from smc import data as smc_data  # noqa: E402
 
-SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"]
+SYMBOLS = ["BTCUSDT", "ETHUSDT", "BNBUSDT"]
 FIELDS = ["open", "high", "low", "close", "volume", "factor"]
 BAR_MS = 15 * 60 * 1000
 H = 4

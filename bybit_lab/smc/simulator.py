@@ -192,7 +192,8 @@ class SMCBacktester:
     def run(self, start_ms: int, end_ms: int,
             extra_gate: Optional[dict[str, np.ndarray]] = None,
             signal_fn: Optional[Callable] = None,
-            collect_signals: bool = True) -> dict:
+            collect_signals: bool = True,
+            force_close_boundary: bool = False) -> dict:
         p = self.p
         lo, hi = self.m.window(start_ms, end_ms)
         syms = specs.SYMBOLS
@@ -577,6 +578,16 @@ class SMCBacktester:
 
             # record equity curve at bar close (realized balance; open margin excluded)
             equity_curve.append((ts_ms, balance))
+        if force_close_boundary and positions:
+            boundary_i = hi - 1
+            boundary_ts = int(close_ms[boundary_i])
+            for s in list(positions):
+                pos = positions[s]
+                close_leg(pos, pos.qty_remaining, float(Cc[s][boundary_i]),
+                          boundary_i, boundary_ts, "BOUNDARY_MTM", maker=False)
+                finalize(pos, boundary_i, boundary_ts)
+                positions.pop(s)
+            equity_curve.append((boundary_ts, balance))
 
         return {
             "rounds": rounds, "legs": legs_all, "signals": signals,

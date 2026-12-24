@@ -40,8 +40,8 @@ def main() -> int:
     if cadence.exists():
         c = json.loads(cadence.read_text(encoding="utf-8"))
         check(c.get("interval_hours") == 72, "cadence interval_hours must be 72")
-        check(c.get("data", {}).get("symbols") == ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"],
-              "cadence symbols must be the four Bybit contract symbols")
+        check(c.get("data", {}).get("symbols") == ["BTCUSDT", "ETHUSDT", "BNBUSDT"],
+              "cadence symbols must be the three Bybit contract symbols")
         check(c.get("data", {}).get("timeframe") == "15m", "cadence timeframe must be 15m")
 
     workflow = ROOT / ".github" / "workflows" / "autoresearch.yml"
@@ -57,6 +57,21 @@ def main() -> int:
             py_compile.compile(str(py), doraise=True)
         except py_compile.PyCompileError as exc:
             ERRORS.append(f"python syntax: {exc}")
+
+    # clean-v1: three-instrument universe, no SOLUSDT, no other-venue references.
+    banned = re.compile(r"SOLUSDT|\bOKX\b|okx", re.IGNORECASE)
+    skip_dirs = {".cache", "__pycache__", ".git", "session"}
+    for p in AR.rglob("*"):
+        if not p.is_file() or p.suffix.lower() not in {".md", ".json", ".py", ".sh", ".yml", ".yaml", ".txt"}:
+            continue
+        if any(part in skip_dirs for part in p.relative_to(AR).parts):
+            continue
+        if p.name == "validate_autoresearch.py":
+            continue
+        txt = p.read_text(encoding="utf-8", errors="replace")
+        m = banned.search(txt)
+        if m:
+            ERRORS.append(f"banned token {m.group(0)!r} in {p.relative_to(ROOT)}")
 
     secret_pat = re.compile(
         r"(?i)(?:api[_-]?key|api[_-]?secret|password|snapshot_token)\s*[:=]\s*[\"']?[A-Za-z0-9_\-]{12,}"

@@ -6,7 +6,7 @@
 
 **Inputs**:
 - `spec/1..6*.txt` task contract
-- Bybit-only 15m linear perpetual data (BTC/ETH/SOL/BNB)
+- Bybit-only 15m linear perpetual data (BTC/ETH/BNB)
 - current candidate (`port_strategy.py`) and benchmark (`bench_recent.py`, `autoresearch.sh`)
 
 **Outputs**:

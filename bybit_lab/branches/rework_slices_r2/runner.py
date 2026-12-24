@@ -709,7 +709,7 @@ def write_report(out_dir: Path, summary: dict) -> None:
     lines.append("")
     lines.append("## Protocol (frozen)")
     lines.append("")
-    lines.append("- Symbols: BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT (Bybit 15m perpetuals, data through 2026-12-21).")
+    lines.append("- Symbols: BTCUSDT, ETHUSDT, BNBUSDT (Bybit 15m perpetuals, data through 2026-12-21).")
     lines.append("- R1: IS `[2026-08-20, 2026-09-05)`, OOS `[2026-09-05, 2026-09-20)`; "
                  "R2: IS `[2026-09-20, 2026-10-05)`, OOS `[2026-10-05, 2026-10-20)` (UTC, half-open).")
     lines.append("- Training buckets are relative to each slice's OOS start `T` (calendar-month offsets): "
@@ -736,7 +736,7 @@ def write_report(out_dir: Path, summary: dict) -> None:
                  "max_iter=2000, tol=1e-4, class_weight=balanced, random_state=0, shuffle=False)` "
                  "on 19 rework_online causal features; sample_weight = raw bucket weight (not normalized); "
                  "pooled training rows canonically sorted by `(feature_ts_ms, symbol_rank)` "
-                 "(`SYMBOL_RANK` BTC=0, ETH=1, SOL=2, BNB=3) before fit; `fit_order_sha256` recorded "
+                 "(`SYMBOL_RANK` BTC=0, ETH=1, BNB=2) before fit; `fit_order_sha256` recorded "
                  "per slice/variant in `summary.json`/`causality.json`; fit once per slice/variant, "
                  "frozen for IS+OOS.")
     lines.append("- No-ML baselines `no_ml` and `no_ml_tp2_market`: same frozen `params.baseline_params()` "
@@ -1555,7 +1555,7 @@ def main():
                 "shuffle": False,
                 "canonical_fit_order": "pooled rows sorted by (feature_ts_ms, symbol_rank) "
                                        "with symbol_rank in specs.SYMBOLS order "
-                                       "(BTCUSDT=0, ETHUSDT=1, SOLUSDT=2, BNBUSDT=3); "
+                                       "(BTCUSDT=0, ETHUSDT=1, BNBUSDT=2); "
                                        "SGDClassifier(shuffle=False); fit_order_sha256 recorded "
                                        "per slice/variant in training meta",
                 "features": feature_names, "n_features": len(feature_names),
@@ -1583,7 +1583,7 @@ def main():
                             "3-loss 48-bar cooldown, max 4 concurrent, leverage 3x",
                 "gate_constraints": {"u_max": 0.30, "c_max": 0.30, "max_belief_min": 0.50,
                                      "min_score": {"BTCUSDT": 60.0, "ETHUSDT": 60.0,
-                                                   "SOLUSDT": 58.0, "BNBUSDT": 60.0}},
+                                                   "BNBUSDT": 60.0}},
                 "params_hash_default": params.baseline_params().hash(),
             },
             "gate_semantics": (

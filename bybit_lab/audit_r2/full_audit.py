@@ -865,7 +865,7 @@ def main() -> int:
            sorted(set(grp["exit_policy"].astype(str))) != ["A"]:
             params_bad.append(f"{vname}: frozen geometry/gate params changed")
         exp_min = grp["symbol"].map({"BTCUSDT": 60.0, "ETHUSDT": 60.0,
-                                     "SOLUSDT": 58.0, "BNBUSDT": 60.0})
+                                     "BNBUSDT": 60.0})
         if not np.allclose(grp["min_score"].astype(float), exp_min.astype(float)):
             params_bad.append(f"{vname}: min_score != baseline per-symbol")
         exp_mode = VAR_DEFS[vname]["tp2"]

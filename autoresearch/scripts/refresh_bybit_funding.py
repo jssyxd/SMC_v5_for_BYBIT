@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pandas as pd
 
-SYMBOLS = ("BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT")
+SYMBOLS = ("BTCUSDT", "ETHUSDT", "BNBUSDT")
 INTERVAL_HOURS = 8
 USER_AGENT = "smc-autoresearch/1.0"
 PAGE_LIMIT = 200

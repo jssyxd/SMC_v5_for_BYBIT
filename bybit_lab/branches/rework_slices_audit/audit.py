@@ -2,7 +2,7 @@
 """Independent audit for the two-slice recency-window experiment.
 
 Protocol (from dispatch brief, UTC half-open intervals):
-  - 4 Bybit perpetuals: BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT, 15m bars.
+  - 3 Bybit perpetuals: BTCUSDT, ETHUSDT, BNBUSDT, 15m bars.
   - S1: IS [2026-10-20, 2026-11-05), OOS [2026-11-05, 2026-11-20)
   - S2: IS [2026-11-20, 2026-12-05), OOS [2026-12-05, 2026-12-20)
   - W_m1 [2026-11-20, 2026-12-20) w=1.0

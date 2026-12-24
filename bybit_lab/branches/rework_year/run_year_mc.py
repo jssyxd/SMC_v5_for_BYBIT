@@ -1060,7 +1060,7 @@ def write_report(out: Path, summary: dict, year_summary: dict, mc: dict,
       "timestamps, and day-block sign preserves intra-day cross-symbol correlation. Order shuffle cannot change "
       "final net PnL (product invariant) and tests drawdown/path only.")
     A("- **Grid scope**: bounded 16-config grid covering all configs selected in the prior 58-month baseline plus "
-      "the OKX defaults; frozen geometry and scalar min_score across symbols, no exhaustive 150-config search.")
+      "the legacy defaults; frozen geometry and scalar min_score across symbols, no exhaustive 150-config search.")
     A("- **No cherry-picking**: primary mode/selection/purge/slippage were fixed in protocol before results; "
       "full and 300-bar purge variants and 2022-inclusive results are disclosed alongside the primary numbers.")
     A("")

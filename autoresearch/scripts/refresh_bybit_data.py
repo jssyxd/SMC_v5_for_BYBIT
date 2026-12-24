@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Incrementally refresh Bybit V5 linear perpetual 15m klines.
 
-Only the four task-contract symbols are allowed: BTCUSDT, ETHUSDT, SOLUSDT,
-BNBUSDT. Public market data only; no API keys are used or needed.
+Only the three configured symbols are allowed: BTCUSDT, ETHUSDT, BNBUSDT.
+Public market data only; no API keys are used or needed.
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-SYMBOLS = ("BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT")
+SYMBOLS = ("BTCUSDT", "ETHUSDT", "BNBUSDT")
 BAR_MS = 15 * 60 * 1000
 DEFAULT_BASE_URL = "https://api.bybit.com"
 COLS = ["timestamp", "datetime", "open", "high", "low", "close", "volume", "quote_volume"]

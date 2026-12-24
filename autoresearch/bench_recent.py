@@ -4,7 +4,10 @@
 Contract (from 4.backtest-slices.txt / 5.research-design.txt):
   * Slice 1: 2026-11-20 .. 2026-12-20, IS = Nov20..Dec05, OOS = Dec05..Dec20.
   * Slice 2: 2026-10-20 .. 2026-11-20, IS = Oct20..Nov05, OOS = Nov05..Nov20.
-  * Bybit BTCUSDT/ETHUSDT/SOLUSDT/BNBUSDT 15m linear perpetuals only.
+  * Bybit BTCUSDT/ETHUSDT/BNBUSDT 15m linear perpetuals only.
+  * Benchmark comparison against the current Champion summary is fail-closed:
+    a missing, unreadable or zero-trade benchmark is INVALID_BENCHMARK, never
+    zero metrics, so a candidate can never beat an absent benchmark.
   * Fees maker 2.0 bps / taker 5.5 bps per side; taker slippage/spread primary
     2.0 bps (0/5 bps sensitivity); funding overlay from the Bybit funding lake
     where available.
@@ -13,7 +16,6 @@ Contract (from 4.backtest-slices.txt / 5.research-design.txt):
   * Primary metric: pooled OOS net expectancy 95% CI lower bound (5-day block
     bootstrap; monthly-cluster LCB also reported) in USDT per closed round.
   * Win rate is emitted as a diagnostic only; no gate uses it.
-  * Comparison vs OKX live (OKX-DAYUAN-001_trades.csv) post-hoc only.
 
 Emits one ``METRIC name=value`` line per metric on stdout and writes JSON/CSV
 artifacts under ``bench_artifacts/`` next to this file. Deterministic: fixed
@@ -57,13 +59,9 @@ FUNDING_ROOT = Path(os.environ.get(
     "BYBIT_FUNDING_ROOT",
     r"W:/database/03_governed_lake/v2_parquet_lake/crypto/funding_rate",
 ))
-OKX_LIVE_CSV = Path(os.environ.get(
-    "OKX_LIVE_CSV",
-    r"W:/SMC_Bybit/SMC_v4/data/live_trades/OKX-DAYUAN-001_trades.csv",
-))
-OKX_DEMO_CSV = Path(os.environ.get(
-    "OKX_DEMO_CSV",
-    r"W:/SMC_Bybit/SMC_v4/data/live_trades/OKX-DEMO-001_trades.csv",
+CHAMPION_SUMMARY_JSON = Path(os.environ.get(
+    "BYBIT_CHAMPION_SUMMARY",
+    str(WORKSPACE / "champion_summary.json"),
 ))
 OUT_DIR = WORKSPACE / "bench_artifacts"
 
@@ -255,45 +253,48 @@ def bootstrap_ev_lcb(rows: list[dict], mode: str = "block5d") -> float:
     return float(np.quantile(means, 0.025))
 
 
-def okx_round_metrics(path: Path) -> dict:
-    """Post-hoc round reconstruction from OKX fill-level CSV (no fitting)."""
+def benchmark_metrics(path: Path) -> dict:
+    """Fail-closed Champion benchmark loader.
+
+    Accepts either a full summary document (``overall_oos`` block) or a flat
+    metrics object.  A missing file, unreadable JSON, missing fields or zero
+    trades is INVALID_BENCHMARK; metrics are never defaulted to zero.
+    """
+    invalid = {"status": "INVALID_BENCHMARK", "path": str(path), "trades": None,
+               "net_pnl": None, "turnover_return_pct": None}
     if not path.exists():
-        return {"trades": 0, "net_pnl": 0.0, "net_expectancy": 0.0,
-                "turnover_return_pct": 0.0, "win_rate": 0.0}
-    rows = list(pd.read_csv(path).to_dict("records"))
-    rounds: list[dict] = []
-    cur: dict[str, dict] = {}
-    for r in rows:
-        s = str(r["instId"])
-        fp = float(r.get("fillPnl") or 0.0)
-        net = float(r.get("net_pnl") or 0.0)
-        notional = float(r.get("notional_usdt") or 0.0)
-        if abs(fp) < 1e-12:
-            if s in cur and cur[s]["closing_notional"] > 0:
-                rounds.append(cur.pop(s))
-            c = cur.setdefault(s, {"net": 0.0, "closing_notional": 0.0})
-            c["net"] += net
-        else:
-            c = cur.setdefault(s, {"net": 0.0, "closing_notional": 0.0})
-            c["net"] += net
-            c["closing_notional"] += notional
-    for c in cur.values():
-        if c["closing_notional"] > 0:
-            rounds.append(c)
-    n = len(rounds)
-    if n == 0:
-        return {"trades": 0, "net_pnl": 0.0, "net_expectancy": 0.0,
-                "turnover_return_pct": 0.0, "win_rate": 0.0}
-    nets = np.array([c["net"] for c in rounds], dtype=float)
-    turn = float(sum(c["closing_notional"] for c in rounds))
+        return {**invalid, "reason": "missing_file"}
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return {**invalid, "reason": f"unreadable: {exc}"}
+    if not isinstance(doc, dict):
+        return {**invalid, "reason": "not_an_object"}
+    m = doc.get("overall_oos") if isinstance(doc.get("overall_oos"), dict) else doc
+    trades = m.get("trades")
+    turn = m.get("turnover_return_pct")
+    net = m.get("net_pnl")
+    if (not isinstance(trades, (int, float)) or isinstance(trades, bool) or trades <= 0
+            or not isinstance(turn, (int, float)) or isinstance(turn, bool)):
+        return {**invalid, "reason": "no_trades_or_missing_fields"}
     return {
-        "trades": n,
-        "net_pnl": float(nets.sum()),
-        "net_expectancy": float(nets.mean()),
-        "win_rate": float((nets > 0).mean()),
-        "turnover_return_pct": float(nets.sum() / turn * 100.0) if turn > 0 else 0.0,
-        "closing_notional_usdt": turn,
+        "status": "OK",
+        "path": str(path),
+        "trades": int(trades),
+        "net_pnl": float(net) if isinstance(net, (int, float)) else None,
+        "turnover_return_pct": float(turn),
     }
+
+
+def compare_to_benchmark(oos_m: dict) -> dict:
+    """Compare candidate OOS metrics to the Champion benchmark, fail-closed."""
+    bench = benchmark_metrics(CHAMPION_SUMMARY_JSON)
+    if bench["status"] != "OK":
+        return {"benchmark": bench, "beats_champion": None,
+                "benchmark_valid": False}
+    beats = bool(oos_m["turnover_return_pct"] >= bench["turnover_return_pct"]
+                 and oos_m["net_pnl"] > 0.0)
+    return {"benchmark": bench, "beats_champion": beats, "benchmark_valid": True}
 
 
 def evaluate(market, frames, funding, slippage_bps: float) -> dict:
@@ -335,6 +336,7 @@ def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     frames = data.load_all_features(use_cache=True)
     market = simulator.MarketData.from_frames(frames)
+    port_strategy.configure_pack_windows(int(market.close_ms[-1]))
     funding = load_funding()
 
     # Primary run + slippage sensitivity (only the trade PnL differs).
@@ -372,8 +374,7 @@ def main() -> int:
             "trades": len(oo),
         }
 
-    okx_live = okx_round_metrics(OKX_LIVE_CSV)
-    okx_demo = okx_round_metrics(OKX_DEMO_CSV)
+    benchmark_cmp = compare_to_benchmark(oos_m)
 
     checks = {
         "oos_min_trades": bool(oos_m["trades"] >= MIN_OOS_TRADES),
@@ -385,10 +386,11 @@ def main() -> int:
             per_slice_oos["slice1"]["net_expectancy"] > 0.0
             and per_slice_oos["slice2"]["net_expectancy"] > 0.0
         ),
+        "benchmark_valid": bool(benchmark_cmp["benchmark_valid"]),
+        "beats_champion": bool(benchmark_cmp["beats_champion"] is True),
     }
     gate_pass = bool(all(checks.values()))
-    beats_okx = bool(oos_m["turnover_return_pct"] >= okx_live["turnover_return_pct"]
-                     and oos_m["net_pnl"] > 0.0)
+    beats_champion = benchmark_cmp["beats_champion"]
 
     def _ratio_pct(oos_val: float, is_val: float) -> float:
         if is_val > 0.0:
@@ -441,9 +443,9 @@ def main() -> int:
         "per_slice_oos": per_slice_oos,
         "slippage_sensitivity": slip_sens,
         "gate": {"checks": checks, "pass": gate_pass},
-        "okx_live": okx_live,
-        "okx_demo": okx_demo,
-        "beats_okx_live": beats_okx,
+        "benchmark": benchmark_cmp["benchmark"],
+        "benchmark_valid": benchmark_cmp["benchmark_valid"],
+        "beats_champion": benchmark_cmp["beats_champion"],
         "new_target": {
             "stable_positive_ev": stable_positive,
             "oos_ge_80pct_is_ev": oos_ge_80_is,
@@ -482,11 +484,8 @@ def main() -> int:
         "recent_slice1_oos_net_ev_usdt": per_slice_oos["slice1"]["net_expectancy"],
         "recent_slice2_oos_net_ev_usdt": per_slice_oos["slice2"]["net_expectancy"],
         "gate_pass": int(gate_pass),
-        "okx_live_net_pnl_usdt": okx_live["net_pnl"],
-        "okx_live_net_ev_usdt": okx_live["net_expectancy"],
-        "okx_live_turnover_return_pct": okx_live["turnover_return_pct"],
-        "okx_demo_net_ev_usdt": okx_demo["net_expectancy"],
-        "beats_okx_live": int(beats_okx),
+        "benchmark_valid": int(bool(benchmark_cmp["benchmark_valid"])),
+        "beats_champion": int(bool(beats_champion)) if beats_champion is not None else -1,
         "recent_is_return_pct": is_m["total_return_pct"],
         "recent_oos_to_is_return_ratio_pct": oos_is_ret_ratio,
         "recent_oos_to_is_ev_ratio_pct": oos_is_ev_ratio,
@@ -506,7 +505,8 @@ def main() -> int:
             print(f"METRIC {k}={f(v, 6)}")
     print(f"bench_elapsed_sec={summary['elapsed_sec']}", file=sys.stderr)
     print(json.dumps({"gate": summary["gate"], "overall_oos": oos_m,
-                      "okx_live": okx_live, "beats_okx_live": beats_okx},
+                      "benchmark": benchmark_cmp["benchmark"],
+                      "beats_champion": benchmark_cmp["beats_champion"]},
                      indent=2, ensure_ascii=False), file=sys.stderr)
     return 0
 

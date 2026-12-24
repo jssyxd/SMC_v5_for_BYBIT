@@ -2,7 +2,7 @@
 
 ## 1. 研究结论
 
-在 Bybit USDT 永续 15m、BTC/ETH/SOL/BNB 上，按严格因果协议（特征只用 ≤ t、标签成熟 `close_ms[j+H] <= t`、IS/OOS 边界 purge、含手续费 maker 2.0 bps / taker 5.5 bps 每腿、含复利和滑点敏感性）：
+在 Bybit USDT 永续 15m、BTC/ETH/BNB 上，按严格因果协议（特征只用 ≤ t、标签成熟 `close_ms[j+H] <= t`、IS/OOS 边界 purge、含手续费 maker 2.0 bps / taker 5.5 bps 每腿、含复利和滑点敏感性）：
 
 - 自然年滚动 + 复利 + Monte Carlo：expanding / rolling1y 均 **0/5 年门禁通过**；OOS 复利链 100k → 500/474 USDT，总回报约 −99.5%，maxDD ~99.7%；MC P(net≤0) ≥ 99.75%。
 - 58 个月度切片：0/58 通过 60% 胜率门禁；OOS 胜率 39.16%、净 −284,258 USDT。
@@ -25,13 +25,11 @@
 ## 2. TP2 市价单与 USDT 本位下单
 
 - 回测/消融结论：将 TP2 从 maker 限价改为 taker 市价，胜率不变（0 笔翻转），净 PnL 下降，原因是 2.0→5.5 bps 费用成本；真实世界还缺少限价单未成交的逆向选择收益，因此回测是“市价 TP2 的成本下界”。用户明确要求上线采用“TP2 市价单、快速落袋”，因此 live 版本按此实现，同时记录该成本代价。
-- 仓位：按 USDT 账户自由权益 × 1% 风险预算 / (价格 × 止损距离) 计算标的数量，按 Bybit `qtyStep` / `minOrderQty` / `minNotionalValue` 对齐；不再使用整数合约张数 `max(1, contracts)`。OKX 时代的 ctVal/minSz 逻辑不再用于 Bybit。
+- 仓位：按 USDT 账户自由权益 × 1% 风险预算 / (价格 × 止损距离) 计算标的数量，按 Bybit `qtyStep` / `minOrderQty` / `minNotionalValue` 对齐；不使用整数合约张数 `max(1, contracts)`。
 
-## 3. 完整对话
+## 3. 会话档案
 
-- `docs/conversations/all_conversations.html`：所有 cwd 位于 SMC_Bybit / SMC_v5_for_BYBIT 的 omp 会话（含子代理、工作树、Herdr worker），用户与助手正文保留，工具/思考可展开；密钥、密码、令牌已脱敏。
-- `docs/conversations/space_conversation_full.html`：较早的完整 SMC 空间会话归档（已脱敏）。
-- `docs/conversations/legacy_smc_v4/`：SMC v4 会话 HTML/Markdown（已脱敏）。
+会话档案已按 clean-v1 要求从本分支移除。
 
 ## 3b. 线上部署状态（2026-12-22 UTC）
 

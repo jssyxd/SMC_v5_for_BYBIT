@@ -26,7 +26,7 @@ class StrategyParams:
     tp2_r: float = 2.0
     tp1_fraction: float = 0.30
     risk_pct: float = 0.01
-    max_concurrent_positions: int = 4
+    max_concurrent_positions: int = 3
     max_loss_streak: int = 3
     cooldown_bars: int = 48
     max_pending_bars: int = 3
@@ -41,7 +41,7 @@ class StrategyParams:
     c_max: float = 0.30
     max_belief_min: float = 0.50
     min_score: dict = field(default_factory=lambda: {
-        "BTCUSDT": 60.0, "ETHUSDT": 60.0, "SOLUSDT": 58.0, "BNBUSDT": 60.0,
+        "BTCUSDT": 60.0, "ETHUSDT": 60.0, "BNBUSDT": 60.0,
     })
 
     # ---- exit policy (branch switches; baseline = v5 "A") ----

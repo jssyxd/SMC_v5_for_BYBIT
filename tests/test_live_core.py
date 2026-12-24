@@ -120,13 +120,13 @@ def test_sizing_usdt_base_qty_floors_to_qty_step_and_min_qty():
     assert tiny["reason"] == "below_min_qty"
     assert tiny["qty"] == 0.0
 
-    # Fractional base-asset quantity on SOL: 100 USDT, close=100, atr=0.5
-    # sl_dist=0.75, risk_qty=1.333, floor qtyStep 0.1 -> 1.3 SOL (not an integer contract count)
-    sol = specs.INSTRUMENT_SPECS["SOLUSDT"]
-    sol_sz = calc_sizing(100.0, 100.0, 0.5, p, sol)
-    assert sol_sz["ok"] is True
-    assert sol_sz["qty"] == 1.3
-    assert abs(sol_sz["qty"] - round(sol_sz["qty"] / sol["size_increment"]) * sol["size_increment"]) < 1e-9
+    # Fractional base-asset quantity on BNB: 100 USDT, close=100, atr=0.5
+    # sl_dist=0.75, risk_qty=1.333, floor qtyStep 0.01 -> 1.33 BNB (not an integer contract count)
+    bnb = specs.INSTRUMENT_SPECS["BNBUSDT"]
+    bnb_sz = calc_sizing(100.0, 100.0, 0.5, p, bnb)
+    assert bnb_sz["ok"] is True
+    assert bnb_sz["qty"] == 1.33
+    assert abs(bnb_sz["qty"] - round(bnb_sz["qty"] / bnb["size_increment"]) * bnb["size_increment"]) < 1e-9
 
     # minNotional enforcement
     custom = dict(btc)
@@ -231,7 +231,7 @@ def test_runtime_state_json_atomic_shape_and_params(tmp_path):
     assert p["tp1_r"] == 1.5 and p["tp2_r"] == 2.0 and p["tp1_fraction"] == 0.30
     assert p["sl_atr_mult"] == 1.5 and p["sl_floor_pct"] == 0.005
     assert p["risk_pct"] == 0.01 and p["max_pending_bars"] == 3
-    assert p["cooldown_bars"] == 48 and p["max_concurrent_positions"] == 4
+    assert p["cooldown_bars"] == 48 and p["max_concurrent_positions"] == 3
     assert p["entry_offset_atr"] == 0.20
     assert p["tp2_fill_mode"] == "market"
     assert data["symbols"]["BTCUSDT"]["ready"] is True

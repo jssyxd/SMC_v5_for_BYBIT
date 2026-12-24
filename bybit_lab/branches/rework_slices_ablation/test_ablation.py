@@ -72,7 +72,7 @@ class TestProtocolEligibility(unittest.TestCase):
         self.assertEqual(P.WINDOW_WEIGHTS[P.LEAKY_VARIANT],
                          {"W_m1": 1.0, "W_m2": 0.5, "W_1y": 0.1})
         self.assertEqual(len(P.WINDOWS), 3)
-        self.assertEqual(P.specs.SYMBOLS, ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"])
+        self.assertEqual(P.specs.SYMBOLS, ["BTCUSDT", "ETHUSDT", "BNBUSDT"])
         self.assertIn(P.NO_ML_VARIANT, P.VARIANTS)
         self.assertNotIn(P.NO_ML_VARIANT, P.WINDOW_WEIGHTS)
 

@@ -1,6 +1,6 @@
 # Structured prompt 01 — Data refresh (every 3 days)
 
-**Task**: refresh only Bybit V5 linear perpetual 15m klines for `BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT`.
+**Task**: refresh only Bybit V5 linear perpetual 15m klines for `BTCUSDT, ETHUSDT, BNBUSDT`.
 
 **Command**:
 ```bash

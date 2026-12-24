@@ -38,7 +38,7 @@ def main():
 
     frames = data.load_all_features(use_cache=True)
     market = simulator.MarketData.from_frames(frames)
-    # frozen v5 Bybit params (same geometry/gate as OKX v5; SOL min_score 58, others 60)
+    # frozen v5 Bybit params (three-instrument universe, min_score 60/60/60)
     p = params.baseline_params()
     bt = simulator.SMCBacktester(market, p, swing_cache={})
     start_ms = int(pd.Timestamp("2026-11-01", tz="UTC").timestamp() * 1000)

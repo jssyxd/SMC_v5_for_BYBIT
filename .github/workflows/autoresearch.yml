@@ -63,8 +63,6 @@ jobs:
       BYBIT_LAB_CACHE: ${{ github.workspace }}/.cache/bybit_features
       BYBIT_LAB_ARTIFACTS: ${{ github.workspace }}/autoresearch/bench_artifacts
       BYBIT_DEMO_CSV: ${{ github.workspace }}/autoresearch/BYBIT-DEMO-001_trades.csv
-      OKX_LIVE_CSV: ${{ github.workspace }}/.cache/none_okx_live.csv
-      OKX_DEMO_CSV: ${{ github.workspace }}/.cache/none_okx_demo.csv
       BYBIT_PUBLIC_BASE_URL: ${{ vars.BYBIT_PUBLIC_BASE_URL }}
     steps:
       - uses: actions/checkout@v4
@@ -82,7 +80,7 @@ jobs:
           key: bybit-15m-v1-${{ github.run_id }}
           restore-keys: |
             bybit-15m-v1-
-      - name: Refresh Bybit 15m data (BTC/ETH/SOL/BNB only)
+      - name: Refresh Bybit 15m data (BTC/ETH/BNB only)
         id: refresh
         continue-on-error: true
         run: |

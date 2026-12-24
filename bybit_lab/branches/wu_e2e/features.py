@@ -44,7 +44,7 @@ FEATURE_COLS = [
     "mkt_ret_4", "mkt_ret_16", "btc_ret_4", "btc_ret_16",
 ]
 
-SYMBOL_DUMMY_COLS = ["sym_BTCUSDT", "sym_ETHUSDT", "sym_SOLUSDT", "sym_BNBUSDT"]
+SYMBOL_DUMMY_COLS = ["sym_BTCUSDT", "sym_ETHUSDT", "sym_BNBUSDT"]
 
 LABEL_H = 4  # primary label horizon in 15m bars (1 hour)
 

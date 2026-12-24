@@ -1,7 +1,7 @@
 # bybit_lab — Bybit SMC v5 rolling IS/OOS research lab
 
-NautilusTrader 1.221 backtest lab for the SMC v5 strategy adapted from OKX to Bybit
-USDT-margined linear perpetuals (BTC/ETH/SOL/BNB). Data source:
+NautilusTrader 1.221 backtest lab for the SMC v5 strategy on Bybit (BTC/ETH/BNB)
+USDT-margined linear perpetuals (BTC/ETH/BNB). Data source:
 `/home/da/桌面/iflow/database/03_governed_lake/v2_parquet_lake/crypto/bybit_perpetuals/`
 (15m/1h/4h, 2021-12-21 19:30 UTC .. 2026-12-21 19:00 UTC, 175,295 15m bars per symbol,
 0 missing grid bars, OHLCV only — no historical L2 orderbook or funding feed).
@@ -90,7 +90,7 @@ Source: `artifacts/baseline_monthly/summary.json`.
 - IS (H1): 11,178 rounds, win rate 41.22% (Wilson LB 40.31%), net +132,504 USDT (gross +752,949, fees 620,445).
 - OOS (H2): 11,418 rounds, win rate 39.16% (Wilson LB 38.27%), net -284,258 USDT (gross +352,213, fees 636,471).
 - Months passing IS>60% and OOS>60%: **0 / 58** (IS>60%: 1 month; OOS>60%: 0 months).
-- Bybit gate params differ from OKX v5 in 58/58 months; full-period threshold diagnostics cap win rate at ~41%.
+- Bybit gate params were re-selected in 58/58 months; full-period threshold diagnostics cap win rate at ~41%.
 - The earlier 29-block pair-protocol baseline (IS 40.73% / OOS 39.46%) is withdrawn (cross-month lookahead)
   and kept under `artifacts/baseline/` with a SUPERSEDED note only.
 - Baseline Bybit V5 fails the 60% gate; the gap is not a fee-only issue (win rate ~40%).

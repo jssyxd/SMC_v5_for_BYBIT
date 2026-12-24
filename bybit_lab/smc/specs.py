@@ -20,7 +20,7 @@ CACHE_DIR = Path(os.environ.get("BYBIT_LAB_CACHE", str(LAB_SHARED_ROOT / ".cache
 ARTIFACTS_DIR = Path(os.environ.get("BYBIT_LAB_ARTIFACTS", str(LAB_SHARED_ROOT / "artifacts")))
 DEMO_TRADES_CSV = Path(os.environ.get("BYBIT_DEMO_CSV", "/home/da/桌面/iflow/SMC_Bybit/BYBIT-DEMO-001_trades.csv"))
 
-SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"]
+SYMBOLS = ["BTCUSDT", "ETHUSDT", "BNBUSDT"]
 VENUE = "BYBIT"
 BAR_MS = 15 * 60 * 1000
 HOUR_MS = 60 * 60 * 1000
@@ -38,11 +38,6 @@ INSTRUMENT_SPECS: dict[str, dict] = {
         "base": "ETH", "quote": "USDT", "price_precision": 2, "price_increment": 0.01,
         "size_precision": 2, "size_increment": 0.01, "min_qty": 0.01,
         "min_notional": 5.0, "max_qty": 10000.0,
-    },
-    "SOLUSDT": {
-        "base": "SOL", "quote": "USDT", "price_precision": 2, "price_increment": 0.01,
-        "size_precision": 1, "size_increment": 0.1, "min_qty": 0.1,
-        "min_notional": 5.0, "max_qty": 96000.0,
     },
     "BNBUSDT": {
         "base": "BNB", "quote": "USDT", "price_precision": 2, "price_increment": 0.01,

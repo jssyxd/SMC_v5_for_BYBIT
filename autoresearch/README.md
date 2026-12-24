@@ -13,7 +13,7 @@ Research-only branch for the Bybit SMC v5 port. `main` stays untouched.
 | `prompts/structured/` | Decoupled structured prompt components + `manifest.json` |
 | `docs/AUTORESEARCH_3DAY_WALKFORWARD.md` | Cadence, purge/embargo protocol, gates, promotion/rollback rules |
 | `docs/DEPLOYMENT_DEMO3.md` | Bybit demo3 Docker/NautilusTrader deployment and dashboard record |
-| `scripts/refresh_bybit_data.py` | Incremental Bybit V5 linear perpetual 15m kline refresh (BTC/ETH/SOL/BNB only) |
+| `scripts/refresh_bybit_data.py` | Incremental Bybit V5 linear perpetual 15m kline refresh (BTC/ETH/BNB only) |
 | `scripts/validate_autoresearch.py` | Static validation for prompts, manifest, Python syntax, secret scan |
 | `autoresearch.sh`, `bench_recent.py`, `port_strategy.py` | Canonical benchmark harness and current research candidate v27 |
 | `bench_artifacts/summary.json` | Snapshot of the last local benchmark result |
@@ -23,7 +23,7 @@ Research-only branch for the Bybit SMC v5 port. `main` stays untouched.
 ## Cadence: every 3 days
 
 - Machine-readable cadence: `autoresearch/CADENCE.json` (`interval_hours: 72`).
-- Intended loop: refresh Bybit 15m data for BTC/ETH/SOL/BNB → rebuild causal features → rolling walk-forward with purge/embargo → evaluate gates → append report/artifacts. No automatic promotion to live trading.
+- Intended loop: refresh Bybit 15m data for BTC/ETH/BNB → rebuild causal features → rolling walk-forward with purge/embargo → evaluate gates → append report/artifacts. No automatic promotion to live trading.
 - GitHub Actions workflow: `.github/workflows/autoresearch.yml` (cron `17 3 */3 * *`, plus `workflow_dispatch`).
 - GitHub limitation: `schedule` triggers only run for workflows on the **default branch**. Because `main` must stay clean, the workflow is stored on `autoresearch`; trigger it manually from this branch or wire an external 3-day scheduler:
 
@@ -47,7 +47,7 @@ The harness prints one `METRIC name=value` line per metric and writes
 
 ## Non-negotiables
 
-- Bybit BTCUSDT/ETHUSDT/SOLUSDT/BNBUSDT linear perpetuals only; never mix other exchanges' OHLCV.
+- Bybit BTCUSDT/ETHUSDT/BNBUSDT linear perpetuals only; never mix other exchanges' OHLCV.
 - Never select parameters on OOS / final holdout. Purge + embargo every fold boundary.
 - Win rate is diagnostic only. Primary gate: OOS net expectancy 95% LCB > 0; PF > 1.2; Sharpe/Calmar; max-DD cap; rolling 3-month stability; minimum trade count.
 - No API keys, passwords, tokens, or `.env` files in this branch.

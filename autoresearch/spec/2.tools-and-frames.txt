@@ -18,6 +18,6 @@
    - 每轮优化后必须用 Credal Transformer 校验，未通过不得进入下一轮
 
 ⑤ 其他工具优先从以下来源挑选：
-   - https://github.com/quantskills
    - Microsoft RD-Agent 相关工具
-   - 微软因子库：https://github.com/microsoft/qlib
+
+（已移除 quantskills 与 qlib：本项目不使用、不安装，相关依赖与引用一律不再保留。）

@@ -1,6 +1,6 @@
 # SMC_v5_for_BYBIT
 
-Bybit USDT-margined linear perpetual **SMC v5** strategy: causal research lab, two-slice walk-forward results, NautilusTrader live deployment (TP2 market order, USDT risk sizing), dashboard, VPS operations, and complete conversation archive.
+Bybit USDT-margined linear perpetual **SMC v5** strategy: causal research lab, weighted-window walk-forward results, NautilusTrader live deployment (TP2 market order, USDT risk sizing), dashboard and VPS operations. Universe: BTCUSDT, ETHUSDT, BNBUSDT.
 
 > Risk warning: crypto perpetuals are high risk. The research reports in this repo are **NO-GO** for live capital on the tested protocols (net EV confidence lower bound negative). The live service starts in observation mode if account balance is zero and must not be funded before a passing forward/demo validation. Not investment advice.
 
@@ -13,9 +13,7 @@ Bybit USDT-margined linear perpetual **SMC v5** strategy: causal research lab, t
 | `live/` | NautilusTrader Bybit live strategy: TP2 market order, USDT-equity risk sizing (base-asset quantity, no contract-count sizing), TP1 30% limit, SL stop-market, TP1 fallback |
 | `dashboard/` | Read-only dashboard UI and snapshot API for `/smc/` |
 | `deploy/` | VPS installation, systemd units, nginx config, 12h watchdog/health monitor |
-| `docs/` | Final conclusions, rework reports, slice reports, quant stack notes, complete conversation archive |
-| `docs/conversations/all_conversations.html` | All omp sessions (including subagents/worktrees) with secrets redacted |
-| `docs/conversations/space_conversation_full.html` | Earlier complete SMC space archive (secret-redacted) |
+| `docs/` | Final conclusions, rework reports, slice reports, quant stack notes |
 
 ## Research status (summary)
 
@@ -41,10 +39,10 @@ See `docs/DEPLOYMENT_zh.md`. Target dashboard: `http://168.93.224.251/smc/`.
 
 - Strategy: `live/bybit_smc_v5_live.py`
 - Account: Bybit **Demo Trading** (5000 USDT); REST `https://api-demo.bybit.com`, private WS `wss://stream-demo.bybit.com/v5/private`, public market data `wss://stream.bybit.com/v5/public/linear`.
-- Parameters: frozen v5 geometry from `bybit_lab/smc/params.py` (u_max=0.30, c_max=0.30, min_score 60/58, TP1 1.5R 30%, TP2 2.0R 70% market, SL 1.5×ATR/0.5%, risk 1% free equity, 3-loss 48-bar cooldown, max 4 concurrent, entry limit 0.20×ATR valid 3 bars).
+- Parameters: frozen v5 geometry from `bybit_lab/smc/params.py` (u_max=0.30, c_max=0.30, min_score 60/60/60, TP1 1.5R 30%, TP2 2.0R 70% market, SL 1.5×ATR/0.5%, risk 1% free equity, 3-loss 48-bar cooldown, max 3 concurrent, aggregate open risk 3%, entry limit 0.20×ATR valid 3 bars).
 - Sizing: USDT free-equity risk budget → base-asset quantity aligned to Bybit `qtyStep` / `minOrderQty` / `minNotionalValue`; never integer contract count.
 - TP2: market reduce-only order (taker) once TP2 is touched; not a resting limit order.
 
 ## Secrets
 
-No API keys, passwords, tokens, or `.env` files are stored in this repository. Conversation exports are redacted. VPS secrets live only on the VPS with `chmod 600`.
+No API keys, passwords, tokens, or `.env` files are stored in this repository. VPS secrets live only on the VPS with `chmod 600`.

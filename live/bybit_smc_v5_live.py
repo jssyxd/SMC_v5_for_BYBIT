@@ -1915,7 +1915,6 @@ def patch_bybit_demo_fee_rate() -> None:
     _fallback = [
         BybitFeeRate(symbol="BTCUSDT", takerFeeRate="0.00055", makerFeeRate="0.0002", baseCoin="BTC"),
         BybitFeeRate(symbol="ETHUSDT", takerFeeRate="0.00055", makerFeeRate="0.0002", baseCoin="ETH"),
-        BybitFeeRate(symbol="SOLUSDT", takerFeeRate="0.00055", makerFeeRate="0.0002", baseCoin="SOL"),
         BybitFeeRate(symbol="BNBUSDT", takerFeeRate="0.00055", makerFeeRate="0.0002", baseCoin="BNB"),
     ]
 
@@ -1962,7 +1961,7 @@ def patch_bybit_demo_coin_info() -> None:
             pass
         return [
             BybitCoinInfo(name=c, coin=c, remainAmount="0", chains=[])
-            for c in ("USDT", "BTC", "ETH", "SOL", "BNB")
+            for c in ("USDT", "BTC", "ETH", "BNB")
         ]
 
     BybitAssetHttpAPI.fetch_coin_info = _patched

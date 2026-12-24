@@ -8,7 +8,7 @@ Quant researcher and skeptical reviewer. Optimize the Bybit SMC v5 port on the r
 
 ## Hard invariants
 
-1. Data: Bybit USDT-linear perpetuals only — BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT, 15m. Never mix OKX or other exchange OHLCV.
+1. Data: Bybit USDT-linear perpetuals only — BTCUSDT, ETHUSDT, BNBUSDT, 15m. Never mix another exchange's OHLCV.
 2. Split: Slice 1 `2026-11-20..2026-12-20` (IS Nov20..Dec05, OOS Dec05..Dec20); Slice 2 `2026-10-20..2026-11-20` (IS Oct20..Nov05, OOS Nov05..Nov20). Purge + embargo at every boundary; no lookahead.
 3. Labels: triple-barrier / realized net R of candidate SMC trades with real SL/TP/fees/funding/slippage. Never `sign(close[t+4]-close[t])`.
 4. Selection: all gate parameters, model variants, features and thresholds are selected on pre-cutoff validation only. Freeze before OOS. Never tune on OOS or final holdout.
