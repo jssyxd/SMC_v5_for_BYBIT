@@ -45,14 +45,27 @@ def _log(msg: str) -> None:
     print(f"[e2e-cycle] {msg}", flush=True)
 
 
-def _load_context(cfg: E2EConfig) -> dict:
-    """Load panel, labels, market, funding and the funded window pack."""
+def _load_context(cfg: E2EConfig, protocol: str = "auto") -> dict:
+    """Load panel, labels, market, funding and the window pack.
+
+    ``protocol`` selects the time-window contract:
+
+    * ``full``  -> ``e2e_full_windows_v1`` (clean-v1 pack geometry; requires a
+      funding history that covers the earliest weighted window);
+    * ``funded``-> ``e2e_funded_windows_v1`` (460-day span; works with a short
+      funding history);
+    * ``auto``  -> ``full`` when the funding lake covers the full pack,
+      ``funded`` otherwise.
+    """
     from autoresearch.bench_recent import load_funding
     from smc import data as smc_data, simulator
 
     from ml.features import load_panel
     from ml.labels import build_trade_labels
-    from ml.windows_e2e import fold_definitions, funded_pack_windows
+    from ml.windows_e2e import fold_definitions as funded_folds
+    from ml.windows_e2e import funded_pack_windows
+    from ml.windows_full import fold_definitions as full_folds
+    from ml.windows_full import full_pack_windows
 
     t0 = time.time()
     symbols = list(cfg.symbols)
@@ -70,10 +83,26 @@ def _load_context(cfg: E2EConfig) -> dict:
     if not starts:
         raise SystemExit("funding lake is empty: E2E requires funded windows")
     funding_start = min(starts)
-    pack = funded_pack_windows(int(panel.close_ms[-1]), funding_start_ms=funding_start)
-    folds = fold_definitions(pack)
+    t_close = int(panel.close_ms[-1])
+
+    chosen = protocol
+    if chosen == "auto":
+        try:
+            full_pack_windows(t_close, funding_start_ms=funding_start,
+                              data_start_ms=int(panel.close_ms[0]))
+            chosen = "full"
+        except ValueError:
+            chosen = "funded"
+    if chosen == "full":
+        pack = full_pack_windows(t_close, funding_start_ms=funding_start,
+                                 data_start_ms=int(panel.close_ms[0]))
+        folds = full_folds(pack)
+    else:
+        pack = funded_pack_windows(t_close, funding_start_ms=funding_start)
+        folds = funded_folds(pack)
     _log(f"panel {panel.X.shape} labels {labels.net_r.shape} folds={len(folds)} "
-         f"funding_start={funding_start} ({time.time() - t0:.1f}s)")
+         f"protocol={pack.get('protocol', chosen)} funding_start={funding_start} "
+         f"({time.time() - t0:.1f}s)")
     return {
         "panel": panel,
         "labels": labels,
@@ -81,8 +110,10 @@ def _load_context(cfg: E2EConfig) -> dict:
         "funding": funding,
         "pack": pack,
         "folds": folds,
+        "protocol": chosen,
         "dataset_hash": panel.dataset_sha256,
     }
+
 def _fit_and_signal(fold: dict, cfg: E2EConfig, ctx: dict,
                     artifact_dir: Path | None = None):
     """Fit one fold, select its abstention threshold, and build a signal_fn.
@@ -172,7 +203,7 @@ def cmd_folds(args: argparse.Namespace) -> int:
     ledger = Ledger(args.db) if args.db else None
     experiment_id = args.experiment_id or f"e2e-{time.strftime('%Y%m%d-%H%M%S')}"
 
-    ctx = _load_context(cfg)
+    ctx = _load_context(cfg, protocol=args.protocol)
     run_id = None
     if ledger is not None:
         run_id = ledger.start_run(experiment_id, config_hash=cfg.hash(),
@@ -197,6 +228,7 @@ def cmd_folds(args: argparse.Namespace) -> int:
          f"{summary['overall_oos']['trades']}  oos_ev={summary['overall_oos']['net_expectancy']:.4f}")
 
     summary["thresholds"] = ctx.get("thresholds", {})
+    summary["protocol_name"] = ctx.get("protocol")
 
     # Register the trained fold artifacts as *candidates* (never activated).
     registry = Registry(args.registry)
@@ -251,7 +283,7 @@ def cmd_scaling(args: argparse.Namespace) -> int:
     cfg.context_len = args.context_len
     cfg.batch_size = args.batch_size
 
-    ctx = _load_context(cfg)
+    ctx = _load_context(cfg, protocol=args.protocol)
     axes = list(args.axis or ["data_size"])
     levels = None
     if args.levels and len(axes) == 1:
@@ -320,6 +352,10 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--experiment-id", default=None)
     f.add_argument("--registry", default="ml_runs/registry")
     f.add_argument("--db", default="ml_runs/ledger.sqlite3")
+    f.add_argument("--protocol", default="auto",
+                   choices=("auto", "full", "funded"),
+                   help="time-window protocol: full (clean-v1 pack, needs complete "
+                        "funding history), funded (460-day span), auto (detect)")
     f.set_defaults(func=cmd_folds)
 
     s = sub.add_parser("scaling", help="validation-only scaling sweep (no holdout)")
@@ -335,6 +371,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--layers", type=int, default=2)
     s.add_argument("--context-len", type=int, default=32)
     s.add_argument("--batch-size", type=int, default=256)
+    s.add_argument("--protocol", default="auto",
+                   choices=("auto", "full", "funded"),
+                   help="time-window protocol (see folds)")
     s.set_defaults(func=cmd_scaling)
 
     i = sub.add_parser("infer", help="emit demo-only decisions from a published artifact")

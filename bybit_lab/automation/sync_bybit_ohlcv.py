@@ -23,6 +23,8 @@ row counts and coverage for every collected series.
 from __future__ import annotations
 
 import argparse
+import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -74,8 +76,48 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+@contextlib.contextmanager
+def exclusive_lock(path: Path):
+    """Cross-process exclusive lock that the OS releases when the process dies.
+
+    A plain O_EXCL lock *file* survives a killed process, so one interrupted
+    run would block every later scheduled run forever.  An advisory lock is
+    released by the kernel on process exit, including SIGKILL.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                os.lseek(fd, 0, os.SEEK_SET)
+                os.write(fd, b"0")
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise RuntimeError(f"Another sync appears active (lock held): {path}") from exc
+        try:
+            yield
+        finally:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    os.lseek(fd, 0, os.SEEK_SET)
+                    msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+            except OSError:
+                pass
+    finally:
+        os.close(fd)
+
+
 def request_page(endpoint: str, symbol: str, start_ms: int, end_ms: int,
-                 retries: int = 5) -> list[list[str]]:
+                 retries: int = 8) -> list[list[str]]:
     """One page of a Bybit V5 kline-style endpoint (newest first)."""
     query = urllib.parse.urlencode({
         "category": "linear", "symbol": symbol, "interval": INTERVAL,
@@ -89,12 +131,14 @@ def request_page(endpoint: str, symbol: str, start_ms: int, end_ms: int,
             with urllib.request.urlopen(req, timeout=20) as response:
                 payload = json.loads(response.read().decode("utf-8"))
             if payload.get("retCode") != 0:
+                # Bybit returns retCode 10016 ("svc error") in bursts of 1-3
+                # consecutive requests under load; it is transient, so retry.
                 raise RuntimeError(f"Bybit retCode={payload.get('retCode')}: {payload.get('retMsg')}")
             return payload.get("result", {}).get("list", [])
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, RuntimeError) as exc:
             last_error = exc
             if attempt + 1 < retries:
-                time.sleep(min(2 ** attempt, 16))
+                time.sleep(min(2 ** attempt, 16) + 0.5 * attempt)
     raise RuntimeError(f"Bybit request failed for {symbol}: {last_error}") from last_error
 
 
@@ -286,13 +330,7 @@ def main() -> int:
     funding_root.mkdir(parents=True, exist_ok=True)
     # Keep the lock outside the Kaggle upload folder so it is never published.
     lock = root.parent / f".{root.name}.bybit_sync.lock"
-    try:
-        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-    except FileExistsError:
-        raise RuntimeError(f"Another sync appears active (lock exists): {lock}")
-    os.close(fd)
-
-    try:
+    with exclusive_lock(lock):
         now_ms = int(time.time() * 1000)
         latest_closed_start = (now_ms // INTERVAL_MS) * INTERVAL_MS - INTERVAL_MS
         initial_start = utc_ms(args.start)
@@ -395,8 +433,6 @@ def main() -> int:
         print(json.dumps({"status": "ok", "manifest": str(manifest_path),
                           "kaggle_published": bool(args.publish_kaggle)}, indent=2))
         return 0
-    finally:
-        lock.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
