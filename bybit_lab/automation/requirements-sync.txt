@@ -1,0 +1,4 @@
+pandas>=2.2,<3
+pyarrow>=18,<25
+# Optional only when publishing data versions to Kaggle:
+kaggle>=1.7
