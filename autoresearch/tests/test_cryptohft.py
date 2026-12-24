@@ -155,3 +155,60 @@ def test_liquidations_uses_filled_quantity_fallback_to_quantity():
     df = pd.DataFrame(rows)
     out = ci.aggregate_liquidations(df)
     assert np.isclose(out.iloc[0]["buy_qty"], 4.0)
+
+
+def test_retention_cutoff_matches_window():
+    from datetime import datetime, timezone
+    latest = datetime(2026, 12, 24, 4, tzinfo=timezone.utc)
+    cutoff = ci.retention_cutoff(latest, 2)
+    assert cutoff == datetime(2026, 12, 22, 5, tzinfo=timezone.utc)
+
+
+def test_prune_raw_hours_deletes_old_and_caps_oldest_first(tmp_path):
+    from datetime import datetime, timezone
+    raw_root = tmp_path / "crypto_hft" / "raw"
+    for hour in range(6):
+        d = raw_root / "bybit" / "2026-12-24" / f"{hour:02d}"
+        d.mkdir(parents=True)
+        (d / "BTCUSDT_trades.parquet").write_bytes(b"x" * 100)
+    cutoff = datetime(2026, 12, 24, 3, tzinfo=timezone.utc)
+    info = ci.prune_raw_hours(raw_root, cutoff, keep_max_bytes=None)
+    assert info["deleted_files"] == 3
+    assert info["deleted_bytes"] == 300
+    left = sorted((raw_root / "bybit").rglob("*.parquet"))
+    assert [p.parent.name for p in left] == ["03", "04", "05"]
+    # now cap at 250 bytes: oldest remaining (03) deleted, leaving 04 and 05 (200 bytes)
+    info2 = ci.prune_raw_hours(raw_root, cutoff, keep_max_bytes=250)
+    assert info2["deleted_files"] == 1
+    left = sorted((raw_root / "bybit").rglob("*.parquet"))
+    assert [p.parent.name for p in left] == ["04", "05"]
+    assert info2["remaining_bytes"] == 200
+    assert not (raw_root / "bybit" / "2026-12-24" / "00").exists()
+
+
+def test_trim_derived_filters_rows_atomically(tmp_path):
+    derived = tmp_path / "derived"
+    p = derived / "trades_1m" / "BTCUSDT.parquet"
+    p.parent.mkdir(parents=True)
+    df = pd.DataFrame({"ts_ms": [0, 60_000, 120_000, 180_000], "notional": [1.0, 2.0, 3.0, 4.0]})
+    df.to_parquet(p, index=False)
+    info = ci.trim_derived(derived, cutoff_ms=120_000)
+    out = pd.read_parquet(p)
+    assert list(out["ts_ms"]) == [120_000, 180_000]
+    assert info["trimmed_rows"] == 2
+    assert not list(derived.rglob("*.tmp"))
+
+
+def test_build_plan_defaults_two_days_every_type():
+    from datetime import datetime, timezone
+    latest = datetime(2026, 12, 24, 4, tzinfo=timezone.utc)
+    plan = ci.build_plan(["BTCUSDT"], latest, release_hours=48, extended_days=2,
+                         raw_root=Path("/tmp/raw"))
+    by_type = {}
+    for r in plan:
+        by_type.setdefault(r.data_type, []).append(r.hour)
+    for dt in ci.DATA_TYPES:
+        hours = sorted(by_type[dt])
+        assert len(hours) == 48, (dt, len(hours))
+        assert hours[0] == datetime(2026, 12, 22, 5, tzinfo=timezone.utc)
+        assert hours[-1] == latest

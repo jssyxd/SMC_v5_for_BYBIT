@@ -107,6 +107,7 @@ def test_endpoints_shape_with_mocked_bybit_http(monkeypatch, tmp_path):
     monkeypatch.setattr(sv, "API_SECRET", "s")
     monkeypatch.setattr(sv, "DEMO", False)
     monkeypatch.setattr(sv, "TOKEN", "")
+    monkeypatch.setenv("SNAPSHOT_ALLOW_UNAUTH", "1")
     monkeypatch.setattr(sv, "BASE_URL", "https://api.bybit.com")
     monkeypatch.setattr(sv, "urlopen_json", _fake_urlopen_factory(calls))
     monkeypatch.setattr(sv, "SMC_LOG_DIR", tmp_path)

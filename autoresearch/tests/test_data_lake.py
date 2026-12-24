@@ -118,3 +118,115 @@ def test_funding_duplicate_rejection():
     v = governance.validate_funding(df)
     assert v["status"] == "fail"
     assert v["duplicate_count"] == 1
+
+
+def test_prune_rolling_keeps_only_last_days():
+    day_ms = 24 * 60 * 60 * 1000
+    bar_ms = 60 * 1000
+    n = 3 * 24 * 60  # 3 days of 1m bars
+    ts = [i * bar_ms for i in range(n)]
+    df = make_ohlc(ts)
+    out = ingest_klines.prune_rolling(df, bar_ms, 2)
+    last = ts[-1]
+    cutoff = last - 2 * day_ms
+    assert int(out["timestamp"].min()) == cutoff
+    assert int(out["timestamp"].max()) == last
+    assert len(out) == 2 * 24 * 60 + 1
+    assert int(out["timestamp"].min()) >= cutoff
+    assert out["timestamp"].is_monotonic_increasing
+    # keep_days <= 0 disables pruning
+    assert len(ingest_klines.prune_rolling(df, bar_ms, 0)) == n
+
+
+def _fake_kline_rows(floor: int, ceiling: int, bar_ms: int = 60 * 1000) -> list[dict]:
+    ts = list(range(floor, ceiling + 1, bar_ms))
+    df = make_ohlc(ts)
+    return df.to_dict("records")
+
+
+def test_fresh_1m_starts_from_retention_window_not_history(tmp_path, monkeypatch):
+    day_ms = 24 * 60 * 60 * 1000
+    bar_ms = 60 * 1000
+    now_ms = 1_800_000_000_000
+    monkeypatch.setattr(ingest_klines.time, "time", lambda: now_ms / 1000.0)
+    seen = {}
+
+    def fake_iter(symbol, interval, start_ms, end_ms, *, base_url, sleep_s):
+        seen["start"] = start_ms
+        seen["end"] = end_ms
+        return _fake_kline_rows(start_ms, end_ms, bar_ms)
+
+    monkeypatch.setattr(ingest_klines.bybit_api, "iter_kline", fake_iter)
+    stats = ingest_klines.ingest_kline(
+        "BTCUSDT", "1m", tmp_path, base_url="http://x", sleep_s=0,
+        keep_1m_days=2, log=lambda *a, **k: None)
+    expected_floor = ((now_ms - 2 * day_ms) // bar_ms) * bar_ms
+    assert seen["start"] == expected_floor
+    assert seen["start"] > 1_756_684_800_000  # not the 2025-09-01 coverage floor
+    out = pd.read_parquet(tmp_path / "BTCUSDT" / "1m" / "BTCUSDT_1m.parquet")
+    last = int(out["timestamp"].max())
+    assert int(out["timestamp"].min()) >= last - 2 * day_ms
+    assert len(out) <= 2 * 24 * 60 + 1
+    assert stats["rows"] == len(out)
+    assert stats["last_utc"] == str(pd.Timestamp(last, unit="ms", tz="UTC"))
+    assert governance.validate_ohlc(out, bar_ms=bar_ms)["status"] == "pass"
+
+
+def test_existing_1m_file_is_pruned_after_merge(tmp_path, monkeypatch):
+    day_ms = 24 * 60 * 60 * 1000
+    bar_ms = 60 * 1000
+    now_ms = 1_800_000_000_000
+    monkeypatch.setattr(ingest_klines.time, "time", lambda: now_ms / 1000.0)
+    monkeypatch.setattr(ingest_klines.bybit_api, "iter_kline",
+                        lambda *a, **k: [])
+    path = tmp_path / "BTCUSDT" / "1m" / "BTCUSDT_1m.parquet"
+    path.parent.mkdir(parents=True)
+    # existing file holds the 3 days up to one day before now
+    end = ((now_ms // bar_ms) * bar_ms) - 2 * day_ms
+    ts = [end - i * bar_ms for i in range(3 * 24 * 60)][::-1]
+    make_ohlc(ts).to_parquet(path, index=False)
+    stats = ingest_klines.ingest_kline(
+        "BTCUSDT", "1m", tmp_path, base_url="http://x", sleep_s=0,
+        keep_1m_days=2, log=lambda *a, **k: None)
+    out = pd.read_parquet(path)
+    assert int(out["timestamp"].min()) == int(out["timestamp"].max()) - 2 * day_ms
+    assert stats["trimmed_rows"] == len(ts) - len(out)
+    assert stats["rows"] == len(out)
+    assert governance.validate_ohlc(out, bar_ms=bar_ms)["status"] == "pass"
+
+
+def test_15m_keeps_full_history(tmp_path, monkeypatch):
+    bar_ms = 15 * 60 * 1000
+    day_ms = 24 * 60 * 60 * 1000
+    now_ms = 1_800_000_000_000
+    monkeypatch.setattr(ingest_klines.time, "time", lambda: now_ms / 1000.0)
+    monkeypatch.setattr(ingest_klines.bybit_api, "iter_kline",
+                        lambda *a, **k: [])
+    path = tmp_path / "BTCUSDT" / "15m" / "BTCUSDT_15m.parquet"
+    path.parent.mkdir(parents=True)
+    end = ((now_ms // bar_ms) * bar_ms) - bar_ms
+    ts = [end - i * bar_ms for i in range(10 * 24 * 4)][::-1]  # 10 days of 15m
+    make_ohlc(ts).to_parquet(path, index=False)
+    stats = ingest_klines.ingest_kline(
+        "BTCUSDT", "15m", tmp_path, base_url="http://x", sleep_s=0,
+        keep_1m_days=2, log=lambda *a, **k: None)
+    out = pd.read_parquet(path)
+    assert len(out) == len(ts)
+    assert stats["trimmed_rows"] == 0
+    assert int(out["timestamp"].min()) < end - 2 * day_ms
+
+
+def test_premium_open_reference_outside_range_still_passes():
+    idx_cols = ["timestamp", "datetime", "open", "high", "low", "close"]
+    df = pd.DataFrame([
+        {"timestamp": 0, "datetime": pd.Timestamp(0, unit="ms"),
+         "open": -0.000449, "high": -0.000363, "low": -0.000382, "close": -0.000363},
+    ], columns=idx_cols)
+    v = governance.validate_ohlc(df, bar_ms=BAR_MS,
+                                 require_positive=False, has_volume=False)
+    assert v["status"] == "pass"
+    df.loc[0, "close"] = -0.000100  # close above high -> still a violation
+    v2 = governance.validate_ohlc(df, bar_ms=BAR_MS,
+                                  require_positive=False, has_volume=False)
+    assert v2["status"] == "fail"
+    assert any("OHLC envelope" in f for f in v2["failures"])

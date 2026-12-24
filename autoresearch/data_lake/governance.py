@@ -73,9 +73,16 @@ def validate_ohlc(df: pd.DataFrame, *, bar_ms: int,
         h = df["high"].to_numpy(dtype=float)
         l = df["low"].to_numpy(dtype=float)
         c = df["close"].to_numpy(dtype=float)
-        if not (np.all(h >= np.maximum(o, c))
-                and np.all(l <= np.minimum(o, c))
-                and np.all(h >= l)):
+        if require_positive:
+            envelope_ok = (np.all(h >= np.maximum(o, c))
+                           and np.all(l <= np.minimum(o, c))
+                           and np.all(h >= l))
+        else:
+            # premium index can be negative and its exchange ``open`` is a
+            # previous-close reference that may fall outside the bar range;
+            # high/low must still bound close and stay ordered.
+            envelope_ok = (np.all(h >= c) and np.all(l <= c) and np.all(h >= l))
+        if not envelope_ok:
             failures.append("OHLC envelope violation")
         if require_positive and not (np.all(o > 0) and np.all(h > 0)
                                      and np.all(l > 0) and np.all(c > 0)):

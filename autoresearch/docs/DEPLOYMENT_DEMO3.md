@@ -245,10 +245,74 @@ Run: `stage_training.py --protocol sealed12m --out stage_artifacts_sealed12m` wi
 - Release window: 23 trades, EV -0.34, PF 0.773, net -7.84 USDT.
 - Stage OOS halves (W_25y..W_m1): 5,009 trades, EV -10.18, PF 0.916.
 - Funding coverage 3,674 trades, 0 incomplete (OK); boundary MTM 21 rounds.
-- Gate: FAIL (3 of 9 pass: min trades, MaxDD <= 20%, monthly clusters >= 6; EV LCB
-  block5d/month, PF, Sharpe and all-stage OOS EV fail). Elapsed 535 s on 1 vCPU.
+- Gate: FAIL (4 of 9 pass: min trades, MaxDD <= 20%, monthly clusters >= 6,
+  funding_costs_valid; EV LCB block5d/month, PF, Sharpe and all-stage OOS EV fail).
+  Audit verdict ABSTAIN (calibration gaps 0.363 and 0.4406 at two fold cutoffs).
+  Pooled OOS 5,009 trades, EV -10.18, PF 0.916, MaxDD 58.54%. Elapsed 535 s on 1 vCPU.
 - Artifact: `/opt/smc-v5-src/autoresearch/stage_artifacts_sealed12m/summary.json`;
   local copy `W:/tmpSMC_BYBIT_GROK_AUTOresearch/vps_sealed12m_summary.json`.
 
 Honest verdict: the sealed 12-month holdout and the release window are both negative;
 v27 remains rejected under the pack protocol. No live promotion.
+
+### Data retention and limits (2026-12-24 policy)
+
+- 15m klines and funding are the long-term store (full history, incremental).
+- 1m klines and micro data are rolling 2-day only: 1m files hold 2,881 rows per
+  symbol (2026-12-22 .. 2026-12-24); crypto_hft was pruned from 1.1 GB to 286 MB
+  (raw hourly files older than the 2-day window deleted: 1990 files / 861 MB;
+  raw capped at 300 MB by deleting oldest-first; derived series trimmed to 2 days).
+- Consequence: historical microstructure checks longer than 2 days (e.g. a 7-day
+  parity run) are not possible from the local lake; re-download from cryptohftdata
+  if needed.
+- crypto_hft manifest: duplicates 570 are rows repeated across adjacent hourly
+  files (file-boundary overlap, not double counting); liquidations_empty_hours 116
+  are hours where the liquidation dataset had no events (HTTP 404), not missing
+  data.
+- VPS has no git metadata; provenance for the deployed code is the commit sha of
+  this repo plus per-file sha256 recorded in /opt/smc-v5-src/PROVENANCE.json.
+
+### Hard research constraints (recorded 2026-12-24)
+
+Freeze strategy structure, labels, features and execution logic; at most 5
+pre-registered hypotheses per cycle changing only allowlisted low-dimensional
+parameters; chronological train/validation splits with purge/embargo; candidate
+frozen before the independent gatekeeper; the research agent never reads the
+sealed OOS and never receives its numeric feedback; the OOS window is not reused
+for tuning; release only on the pre-frozen net-EV confidence lower bound, PF,
+drawdown, sample size, cost/funding coverage and a paired comparison against the
+Champion, otherwise REJECT/NO_CHANGE; 1-SE is a parsimony tie-break only; record
+all trials and code/data/config hashes; no automatic live switching (parity,
+Demo and human approval required).
+
+## 2026-12-24 live (demo3) + dashboard deployment on the VPS
+
+- Live venv: `/opt/smc-v5-live-venv` (py3.13) with `nautilus_trader==1.221.0` +
+  pandas/numpy/pyarrow/requests/polars. pip TMPDIR must be on disk: `/tmp` is a
+  484 MB tmpfs and fills up (`TMPDIR=/var/tmp/pip-tmp`).
+- Layout: `/opt/smc-v5-src/{live,dashboard,deploy,...}`; `/opt/smc-v5-live/.env`
+  (chmod 600: demo3 keys, BYBIT_DEMO=1, BYBIT_BASE_URL=https://api-demo.bybit.com,
+  SMC_LOG_DIR, SNAPSHOT_TOKEN). Every non-`/health` endpoint requires the token
+  (Bearer header or `?token=`); an empty token now denies by default, the old
+  behaviour needs an explicit SNAPSHOT_ALLOW_UNAUTH=1.
+- Units: `/etc/systemd/system/smc-v5-live.service`, `smc-v5-snapshot.service`;
+  nginx site `/etc/nginx/sites-available/smc-v5.conf` serves `/smc/` from
+  `/opt/smc-v5-src/dashboard` and proxies `/smc-api/` to 127.0.0.1:8787.
+- Verified: `--selftest` ok (nautilus 1.221.0, 3 symbols BTC/ETH/BNB, node built);
+  `--once` demo wallet 5,043.09 USDT, 3 symbols ready 300 bars; live node:
+  Execution state reconciled, TradingNode RUNNING, strategy RUNNING; `/health` 200,
+  `/status` 401 without token and 200 with Bearer token (DEMO, equity ~5,037 USDT,
+  0 positions/orders).
+- Compatibility patch: `patch_bybit_order_history_smpgroup()` coerces Bybit demo
+  order-history smpGroup strings to int (Nautilus 1.221 decode error on
+  `/v5/order/history` during startup reconciliation).
+- Dashboard sub-tab: `/smc/` has `当日训练` (`#training`) reading `GET
+  /smc-api/training` (smc-auto ledger + registry + gate reports +
+  components_status.json): kaggle / rd-agent usage, LCB check rounds,
+  current/historical params, version labels V<YYYYMMDD>[-N] (e.g. V20261224).
+  Verdict follows the gate-report checks: a failed check forces REJECT and sets
+  verdict_conflict if the ledger said PASS; state errors surface in state_errors.
+- Open the dashboard with the token: `http://168.93.224.251/smc/?token=<SNAPSHOT_TOKEN>`
+  (token value only in `/opt/smc-v5-live/.env`).
+- Provenance: `/opt/smc-v5-src/PROVENANCE.json` records the commit and sha256 of
+  deployed files (the VPS has no git metadata).

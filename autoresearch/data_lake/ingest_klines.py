@@ -11,6 +11,13 @@ Only fully closed bars (``ts + tf <= now``) are written.  Ingestion is
 incremental: it continues from the last stored bar, pages 1000 bars at a
 time, and writes atomically (tmp + os.replace) after sort/dedupe and
 validation.
+
+Retention policy: 15m klines (and 15m mark/premium) are the long-term store
+and keep full history.  1m klines are a rolling window of the last
+``--keep-1m-days`` days (default 2).  When a 1m file is absent, ingestion
+starts at ``now - keep_days`` instead of the historical 1m coverage start;
+after merge/validation rows older than ``last_bar - keep_days`` are pruned
+before the file is written, so rows/coverage reflect the trimmed window.
 """
 from __future__ import annotations
 
@@ -29,11 +36,23 @@ SYMBOLS = ("BTCUSDT", "ETHUSDT", "BNBUSDT")
 TIMEFRAMES = {"15m": 15 * 60 * 1000, "1m": 60 * 1000}
 # Earliest bar for a fresh file, inclusive.  Bybit linear perp klines start
 # 2021-12-21 ~19:30 UTC; the API returns nothing before its first bar.
+DAY_MS = 24 * 60 * 60 * 1000
 COVERAGE_START = {
     "15m": 1_640_044_800_000,   # 2021-12-21 00:00 UTC
-    "1m": 1_756_684_800_000,    # 2025-09-01 00:00 UTC
 }
 MARK_PREMIUM_START = 1_758_240_000_000  # 2025-09-19 00:00 UTC
+DEFAULT_KEEP_1M_DAYS = 2
+
+
+def prune_rolling(df: pd.DataFrame, bar_ms: int, keep_days: float) -> pd.DataFrame:
+    """Drop rows older than ``last_bar - keep_days`` (inclusive lower bound)."""
+    if df is None or df.empty or keep_days is None or keep_days <= 0:
+        return df
+    keep_ms = int(round(keep_days * DAY_MS))
+    last = int(df["timestamp"].max())
+    cutoff = last - keep_ms
+    kept = df[df["timestamp"] >= cutoff]
+    return kept.sort_values("timestamp").drop_duplicates("timestamp").reset_index(drop=True)
 
 
 def last_closed_start_ms(now_ms: int, bar_ms: int) -> int:
@@ -68,7 +87,8 @@ def merge_frames(existing: pd.DataFrame, fresh: pd.DataFrame, ceiling_ms: int,
 
 
 def ingest_kline(symbol: str, tf: str, root: Path, *, base_url: str,
-                 sleep_s: float, log=print) -> dict:
+                 sleep_s: float, log=print,
+                 keep_1m_days: float = DEFAULT_KEEP_1M_DAYS) -> dict:
     bar_ms = TIMEFRAMES[tf]
     interval = "1" if tf == "1m" else "15"
     cols = bybit_api.KLINE_COLS
@@ -79,6 +99,10 @@ def ingest_kline(symbol: str, tf: str, root: Path, *, base_url: str,
     existing = load_existing(path, cols)
     if len(existing):
         floor = int(existing["timestamp"].max()) + bar_ms
+    elif tf == "1m" and keep_1m_days and keep_1m_days > 0:
+        # rolling 1m store: a fresh file starts from the retention window
+        keep_ms = int(round(keep_1m_days * DAY_MS))
+        floor = ((now_ms - keep_ms) // bar_ms) * bar_ms
     else:
         floor = COVERAGE_START[tf]
     fresh = pd.DataFrame(columns=cols)
@@ -91,13 +115,24 @@ def ingest_kline(symbol: str, tf: str, root: Path, *, base_url: str,
     stats = governance.validate_ohlc(merged, bar_ms=bar_ms)
     if stats["status"] == "fail":
         raise RuntimeError(f"{symbol} {tf}: validation failed: {stats['failures']}")
+    trimmed_rows = 0
+    if tf == "1m" and keep_1m_days and keep_1m_days > 0:
+        before = len(merged)
+        merged = prune_rolling(merged, bar_ms, keep_1m_days)
+        trimmed_rows = before - len(merged)
+        if trimmed_rows:
+            stats = governance.validate_ohlc(merged, bar_ms=bar_ms)
+            if stats["status"] == "fail":
+                raise RuntimeError(f"{symbol} {tf}: validation failed after prune: "
+                                   f"{stats['failures']}")
     tmp = path.with_suffix(".parquet.tmp")
     merged[cols].to_parquet(tmp, index=False)
     os.replace(tmp, path)
     stats.update({"symbol": symbol, "timeframe": tf, "path": str(path),
-                  "fresh_bars": int(len(fresh))})
+                  "fresh_bars": int(len(fresh)), "trimmed_rows": int(trimmed_rows)})
     log(f"{symbol} {tf}: rows={stats['rows']} fresh={stats['fresh_bars']} "
-        f"missing={stats['missing_bars']} {stats['first_utc']}..{stats['last_utc']}")
+        f"trimmed={stats['trimmed_rows']} missing={stats['missing_bars']} "
+        f"{stats['first_utc']}..{stats['last_utc']}")
     return stats
 
 
@@ -155,6 +190,9 @@ def main() -> int:
                                            "/opt/smc-v5-data/bybit_perpetuals"))
     ap.add_argument("--symbols", default=",".join(SYMBOLS))
     ap.add_argument("--timeframes", default="15m,1m")
+    ap.add_argument("--keep-1m-days", type=float, default=DEFAULT_KEEP_1M_DAYS,
+                    help="rolling retention window in days for 1m klines "
+                         "(default 2; 0 disables pruning); 15m keeps full history")
     ap.add_argument("--index", action="store_true",
                     help="also ingest 15m mark and premium index klines")
     ap.add_argument("--base-url",
@@ -179,7 +217,8 @@ def main() -> int:
         per = {"symbol": symbol, "timeframes": {}, "index": {}}
         for tf in tfs:
             per["timeframes"][tf] = ingest_kline(
-                symbol, tf, root, base_url=args.base_url, sleep_s=args.sleep)
+                symbol, tf, root, base_url=args.base_url, sleep_s=args.sleep,
+                keep_1m_days=args.keep_1m_days)
         if args.index:
             for kind in ("mark", "premium"):
                 per["index"][kind] = ingest_index(

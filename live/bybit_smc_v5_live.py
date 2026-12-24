@@ -1893,6 +1893,48 @@ def patch_bybit_zero_balance_wallet() -> None:
     BybitAccountHttpAPI._smc_zero_balance_patched = True
 
 
+def patch_bybit_order_history_smpgroup() -> None:
+    """Coerce Bybit order-history smpGroup strings to int for Nautilus 1.221.
+
+    Bybit Demo returns ``smpGroup`` as a JSON string on some historic orders
+    while Nautilus 1.221's ``BybitOrder`` msgspec struct expects an int, which
+    breaks execution-state reconciliation at startup. Retry the decode after
+    normalising ``result.list[].smpGroup`` to an int.
+    """
+    if not NAUTILUS_AVAILABLE:
+        return
+    try:
+        from nautilus_trader.adapters.bybit.endpoints.trade.order_history import (
+            BybitOrderHistoryEndpoint,
+        )
+    except Exception:
+        return
+    if getattr(BybitOrderHistoryEndpoint, "_smc_smpgroup_patched", False):
+        return
+
+    async def _patched(self, params):
+        from nautilus_trader.core.nautilus_pyo3 import HttpMethod
+        raw = await self._method(HttpMethod.GET, params)
+        try:
+            return self._get_resp_decoder.decode(raw)
+        except Exception:
+            try:
+                import json as _json
+                obj = _json.loads(raw)
+                for item in (obj.get("result") or {}).get("list") or []:
+                    v = item.get("smpGroup")
+                    if isinstance(v, str):
+                        item["smpGroup"] = int(v) if v.strip().lstrip("-").isdigit() else 0
+                return self._get_resp_decoder.decode(_json.dumps(obj).encode())
+            except Exception:
+                raise RuntimeError(
+                    f"Failed to decode response from {self.url_path}: {raw.decode()}",
+                )
+
+    BybitOrderHistoryEndpoint.get = _patched
+    BybitOrderHistoryEndpoint._smc_smpgroup_patched = True
+
+
 def patch_bybit_demo_fee_rate() -> None:
     """Provide the published Bybit fee schedule when Demo rejects fee-rate.
 
@@ -2196,7 +2238,8 @@ def main(argv=None) -> int:
     patch_bybit_demo_fee_rate()
     patch_bybit_demo_coin_info()
     patch_bybit_demo_public_ws()
-    flog.info("zero-balance wallet + demo fee-rate/coin-info/public-WS compatibility patches installed")
+    patch_bybit_order_history_smpgroup()
+    flog.info("zero-balance wallet + demo fee-rate/coin-info/public-WS/smpGroup compatibility patches installed")
     flog.info(
         f"starting {APP_VERSION} nautilus={nautilus_trader.__version__} "
         f"account_mode={account_mode} bybit_env={bybit_env} sizing={SIZING_MODE_NAME} tp2={TP2_EXECUTION_MODE}"

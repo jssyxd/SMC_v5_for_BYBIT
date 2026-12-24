@@ -23,9 +23,10 @@ SYMBOLS = ("BTCUSDT", "ETHUSDT", "BNBUSDT")
 def classify(rel: str) -> dict | None:
     """Map a lake-relative parquet path to {symbol, timeframe, kind}."""
     parts = Path(rel).parts
-    if len(parts) < 3 or not rel.endswith(".parquet"):
+    if len(parts) < 2 or not rel.endswith(".parquet"):
         return None
-    symbol, fname = parts[0], parts[2]
+    # lake layout is {SYMBOL}/{tf}/{file}.parquet; funding root is {SYMBOL}/{file}.parquet
+    symbol, fname = parts[0], parts[-1]
     if fname.endswith("_funding_rate.parquet"):
         return {"symbol": symbol, "timeframe": None, "kind": "funding"}
     if fname.endswith("_mark_15m.parquet"):
@@ -118,6 +119,12 @@ def main() -> int:
         "category": "linear",
         "symbols": symbols,
         "per_symbol_coverage": per_symbol,
+        "retention": {
+            "15m": "full_history",
+            "mark_premium_15m": "full_history",
+            "funding": "full_history",
+            "1m": "rolling_window_pruned_by_ingest_klines",
+        },
         "files": entries + funding_entries,
         "validation": {"status": "fail" if failures else "pass",
                        "failures": failures},

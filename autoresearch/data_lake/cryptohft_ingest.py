@@ -1,6 +1,13 @@
 #!/usr/bin/env python3
 """Ingest cryptohftdata Bybit-futures hourly parquet and derive compact metrics.
 
+Retention policy: every micro data type (orderbook, trades, mark_price,
+open_interest, liquidations) keeps a rolling window of ``--keep-days`` days
+(default 2).  After deriving, raw hourly files and derived rows older than
+the window are deleted.  If the retained raw tree still exceeds
+``--keep-max-bytes`` (default 300 MB), the oldest raw hourly files are
+deleted first; the derived 1m/1h artifacts keep the full rolling window.
+
 Source: GET https://api.cryptohftdata.com/v1/download?file=bybit/{YYYY-MM-DD}/{HH}/{SYMBOL}_{data_type}.parquet
 Auth: X-API-Key header (read from CRYPTOHFTDATA_API_KEY env, else /opt/smc-v5-data/.cryptohftdata_key).
 
@@ -337,6 +344,90 @@ def hour_range(start: datetime, end: datetime) -> list[datetime]:
         h += timedelta(hours=1)
     return hours
 
+def retention_cutoff(latest: datetime, keep_days: float) -> datetime:
+    """Start of the retained hourly window aligned with the plan windows."""
+    return latest - timedelta(days=keep_days) + timedelta(hours=1)
+
+
+def prune_raw_hours(raw_root: Path, cutoff: datetime,
+                    keep_max_bytes: int | None = None) -> dict:
+    """Delete raw hourly files older than cutoff, then oldest-first until under cap."""
+    base = raw_root / "bybit"
+    files: list[tuple[datetime, Path]] = []
+    if base.exists():
+        for p in base.rglob("*.parquet"):
+            try:
+                h = datetime.strptime(f"{p.parent.parent.name} {p.parent.name}",
+                                      "%Y-%m-%d %H").replace(tzinfo=timezone.utc)
+            except ValueError:
+                continue
+            files.append((h, p))
+    files.sort(key=lambda x: (x[0], str(x[1])))
+    deleted_files = 0
+    deleted_bytes = 0
+
+    def _rm(p: Path) -> None:
+        nonlocal deleted_files, deleted_bytes
+        try:
+            size = p.stat().st_size
+            p.unlink()
+        except OSError:
+            return
+        deleted_files += 1
+        deleted_bytes += size
+
+    remaining: list[tuple[datetime, Path]] = []
+    for h, p in files:
+        if h < cutoff:
+            _rm(p)
+        else:
+            remaining.append((h, p))
+    if keep_max_bytes is not None and keep_max_bytes > 0:
+        total = sum(p.stat().st_size for _, p in remaining if p.exists())
+        if total > keep_max_bytes:
+            for _, p in remaining:
+                if total <= keep_max_bytes:
+                    break
+                if p.exists():
+                    sz = p.stat().st_size
+                    _rm(p)
+                    total -= sz
+    if base.exists():
+        for d in sorted(base.rglob("*"), reverse=True):
+            if d.is_dir():
+                try:
+                    d.rmdir()
+                except OSError:
+                    pass
+        left = list(base.rglob("*.parquet"))
+    else:
+        left = []
+    return {"deleted_files": deleted_files, "deleted_bytes": deleted_bytes,
+            "remaining_files": len(left),
+            "remaining_bytes": int(sum(p.stat().st_size for p in left))}
+
+
+def trim_derived(derived_root: Path, cutoff_ms: int) -> dict:
+    """Drop derived rows older than cutoff_ms and rewrite changed parquets atomically."""
+    files = sorted(derived_root.rglob("*.parquet")) if derived_root.exists() else []
+    trimmed_rows = 0
+    for p in files:
+        try:
+            df = pd.read_parquet(p)
+        except Exception:  # noqa: BLE001
+            continue
+        if "ts_ms" not in df.columns or df.empty:
+            continue
+        before = len(df)
+        kept = df[df["ts_ms"].astype("int64") >= cutoff_ms].reset_index(drop=True)
+        removed = before - len(kept)
+        if removed:
+            trimmed_rows += removed
+            tmp = p.with_suffix(".parquet.tmp")
+            kept.to_parquet(tmp, index=False)
+            tmp.replace(p)
+    return {"files": len(files), "trimmed_rows": trimmed_rows}
+
 
 # --------------------------------------------------------------------------- plan / run
 
@@ -409,6 +500,8 @@ def run(args) -> dict:
     else:
         latest = find_latest_hour(key(), args.max_back)
     print(f"latest closed hour: {latest.isoformat()}", flush=True)
+    cutoff = retention_cutoff(latest, args.keep_days)
+    cutoff_ms = int(cutoff.timestamp() * 1000)
 
     plan = build_plan(symbols, latest, args.release_hours, args.extended_days, raw_root)
     print(f"plan: {len(plan)} files", flush=True)
@@ -479,6 +572,7 @@ def run(args) -> dict:
             before = len(merged)
             merged = merged.drop_duplicates("ts_ms", keep="last")
             duplicates += before - len(merged)
+            merged = merged[merged["ts_ms"].astype("int64") >= cutoff_ms].reset_index(drop=True)
         else:
             merged = pd.DataFrame(columns=AGGREGATORS[data_type](None).columns)
         derived_path.parent.mkdir(parents=True, exist_ok=True)
@@ -490,7 +584,13 @@ def run(args) -> dict:
         }
         print(f"{data_type}/{symbol}: derived rows={len(merged)} files={n_attempted}", flush=True)
 
-    # spread stats from orderbook_1m
+    # retention: delete old raw hourly files first (oldest-first cap), then trim derived rows
+    prune_info = prune_raw_hours(raw_root, cutoff, args.keep_max_bytes)
+    derived_trim = trim_derived(derived_root, cutoff_ms)
+    files_records = [rec for rec in files_records
+                     if rec.get("status") == 404 or (root / rec["path"]).exists()]
+
+    # spread stats from orderbook_1m (after retention trim)
     spread_stats = _spread_stats(derived_root, symbols)
     (derived_root / "spread_stats.json").write_text(
         json.dumps(spread_stats, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -522,6 +622,16 @@ def run(args) -> dict:
         },
         "derived": derived_outputs,
         "spread_stats": spread_stats,
+        "retention": {
+            "keep_days": args.keep_days,
+            "cutoff_utc": cutoff.isoformat(),
+            "keep_max_bytes": args.keep_max_bytes,
+            "policy": ("raw hourly files and derived rows older than keep_days are "
+                       "deleted after deriving; oldest raw files are deleted first "
+                       "when the raw tree exceeds keep_max_bytes"),
+            "pruned_raw": prune_info,
+            "trimmed_derived": derived_trim,
+        },
     }
     manifest_path = manifest_dir / "crypto_hft_manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -570,7 +680,11 @@ def main() -> int:
     ap.add_argument("--out", default=os.environ.get("SMC_V5_DATA_ROOT", "/opt/smc-v5-data"))
     ap.add_argument("--symbols", default=",".join(SYMBOLS))
     ap.add_argument("--release-hours", type=int, default=48)
-    ap.add_argument("--extended-days", type=int, default=14)
+    ap.add_argument("--extended-days", type=int, default=2)
+    ap.add_argument("--keep-days", type=float, default=2.0,
+                    help="rolling retention window in days for raw micro files and derived rows (default 2)")
+    ap.add_argument("--keep-max-bytes", type=int, default=300_000_000,
+                    help="cap on retained crypto_hft/raw bytes; oldest raw files are deleted first (default 300 MB)")
     ap.add_argument("--max-bytes", type=int, default=1_150_000_000)
     ap.add_argument("--sleep", type=float, default=0.12)
     ap.add_argument("--latest-hour", default=None, help="ISO UTC hour, e.g. 2026-12-24T03:00")

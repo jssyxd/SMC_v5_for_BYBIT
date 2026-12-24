@@ -64,6 +64,7 @@
   .warn { color: var(--warn); }
   .empty { color: var(--muted); text-align: center; padding: 18px 14px; }
   .note { color: var(--muted); font-size: 11px; padding: 8px 14px; border-top: 1px solid var(--line); }
+  .left { text-align: left !important; white-space: normal; }
   .kv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 16px; padding: 12px 14px; }
   .kv div { display: flex; flex-direction: column; gap: 2px; }
   .kv .k { color: var(--muted); font-size: 11px; }
@@ -103,6 +104,7 @@
       <a href="#positions">持仓 / 委托</a>
       <a href="#fills">成交 / 日盈亏</a>
       <a href="#runtime">策略运行时</a>
+      <a href="#training">当日训练</a>
       <a href="#params">参数 / 健康</a>
     </nav>
     <div class="side-foot">Bybit V5 · 只读快照<br>无下单权限</div>
@@ -125,7 +127,7 @@
     <main class="view" id="view"></main>
     <footer class="view" style="padding-top:0">
       <span>SMC v5 Bybit live · TP2 MARKET reduce-only · USDT risk sizing</span>
-      <span>只读：<code>/smc-api/status</code> · <code>/smc-api/runtime</code> · <code>/smc-api/history</code> · <code>/smc-api/daily</code></span>
+      <span>只读：<code>/smc-api/status</code> · <code>/smc-api/runtime</code> · <code>/smc-api/history</code> · <code>/smc-api/daily</code> · <code>/smc-api/training</code></span>
     </footer>
   </div>
 </div>
@@ -143,7 +145,7 @@
       return "/smc-api/";
     }
   })();
-  const state = { status: null, runtime: null, history: null, daily: null, errors: {} };
+  const state = { status: null, runtime: null, history: null, daily: null, training: null, errors: {} };
   let timer = null;
   let countdown = REFRESH_MS / 1000;
   let seq = 0;
@@ -170,6 +172,18 @@
     return d.toLocaleString("zh-CN", { hour12: false });
   };
   const tsMs = (ms) => ms ? ts(Number(ms)) : "-";
+  const tsAny = (value) => {
+    if (value == null || value === "") return "-";
+    const n = Number(value);
+    if (Number.isFinite(n) && n > 1e9 && n < 1e11) return ts(n * 1000);
+    return ts(value);
+  };
+  (function () {
+    try {
+      const qt = new URLSearchParams(window.location.search || "").get("token");
+      if (qt) window.localStorage.setItem("smc.snapshot_token", qt);
+    } catch (e) {}
+  })();
   const authHeaders = () => {
     let token = window.__SNAPSHOT_TOKEN__ || "";
     try { token = token || window.localStorage.getItem("smc.snapshot_token") || ""; } catch (e) {}
@@ -530,11 +544,168 @@
     </section>`;
   }
 
+  function fmtJson(value) {
+    if (value == null) return "-";
+    if (typeof value === "object") {
+      try { return JSON.stringify(value); } catch (e) { return String(value); }
+    }
+    return String(value);
+  }
+
+  function paramKvHtml(obj) {
+    const entries = Object.entries(obj && typeof obj === "object" ? obj : {});
+    if (!entries.length) return '<div class="empty">暂无参数</div>';
+    return entries.map(([k, v]) => `<div><div class="k">${esc(k)}</div><div class="v">${esc(fmtJson(v))}</div></div>`).join("");
+  }
+
+  function paramTagsHtml(obj) {
+    const entries = Object.entries(obj && typeof obj === "object" ? obj : {});
+    if (!entries.length) return '<span class="muted">-</span>';
+    return entries.map(([k, v]) => `<span class="tag">${esc(k)}=${esc(fmtJson(v))}</span>`).join(" ");
+  }
+
+  function lcbTagsHtml(lcb) {
+    const checks = lcb && Array.isArray(lcb.checks) ? lcb.checks : [];
+    if (!checks.length) return '<span class="muted">-</span>';
+    return checks.map((c) => `<span class="tag ${c.passed ? "ok" : "hot"}">${esc(c.name)} ${esc(fmtJson(c.value))} · ${c.passed ? "PASS" : "FAIL"}</span>`).join(" ");
+  }
+
+  function renderTraining() {
+    const tr = state.training || {};
+    const today = tr.today || {};
+    const stages = Array.isArray(today.stages) ? today.stages : [];
+    const checks = Array.isArray(today.lcb_checks) ? today.lcb_checks : [];
+    const hypotheses = Array.isArray(today.hypotheses) ? today.hypotheses : [];
+    const versions = Array.isArray(tr.versions) ? tr.versions : [];
+    const kaggle = today.kaggle || {};
+    const rd = today.rd_agent || {};
+    const ra = today.research_agent || {};
+    const status = today.status || "-";
+    const statusCls = status === "COMPLETE" ? "up" : status === "RUNNING" ? "warn" : status === "-" ? "muted" : "down";
+    const verdict = today.verdict || "-";
+    const verdictCls = verdict === "PASS" ? "up" : verdict === "-" ? "muted" : "down";
+    const gc = today.gate_checks || {};
+    const stateErrors = Array.isArray(tr.state_errors) ? tr.state_errors : [];
+    const conflictNote = today.verdict_conflict
+      ? '<div class="banner">Verdict 已按 gate report 的失败检查降级 / ledger 的 PASS 不作数</div>' : "";
+    const errNote = stateErrors.length
+      ? `<div class="banner">状态错误：${esc(stateErrors.join("; "))}</div>` : "";
+    const lcbPassed = checks.filter((c) => c.passed).length;
+    const stageRows = stages.map((s) => {
+      const cls = s.status === "COMPLETE" ? "up" : s.status === "RUNNING" ? "warn" : s.status ? "down" : "muted";
+      return `<tr>
+        <td><b>${esc(s.stage || "-")}</b></td>
+        <td class="${cls}">${esc(s.status || "-")}</td>
+        <td>${esc(tsAny(s.started_utc))}</td>
+        <td>${esc(tsAny(s.ended_utc))}</td>
+      </tr>`;
+    }).join("");
+    const lcbRows = checks.map((c) => {
+      const val = typeof c.value === "number" ? num(c.value, 6) : fmtJson(c.value);
+      const thr = typeof c.threshold === "number" ? num(c.threshold, 6) : fmtJson(c.threshold);
+      return `<tr>
+        <td><b>${esc(c.name || "-")}</b></td>
+        <td>${esc(val)}</td>
+        <td>${esc(thr)}</td>
+        <td>${c.passed ? '<span class="up">PASS</span>' : '<span class="down">FAIL</span>'}</td>
+      </tr>`;
+    }).join("");
+    const hypRows = hypotheses.map((h, i) => {
+      const item = h && typeof h === "object" ? h : { value: h };
+      const narrative = item.expected_mechanism || item.rationale || item.description || item.hypothesis || "-";
+      const detail = item.validation ?? item.metrics ?? item;
+      return `<tr>
+        <td><b>${esc(item.id ?? "H" + (i + 1))}</b></td>
+        <td>${esc(item.family || "-")}</td>
+        <td class="left">${esc(narrative)}</td>
+        <td>${esc(item.decision || item.status || "-")}</td>
+        <td class="left muted">${esc(fmtJson(detail))}</td>
+      </tr>`;
+    }).join("");
+    const versionRows = versions.map((v) => {
+      const vCls = v.verdict === "PASS" ? "up" : v.verdict ? "warn" : "muted";
+      const lcb = v.lcb || {};
+      return `<tr>
+        <td><b>${esc(v.version_label || "-")}</b><div class="muted" style="font-size:11px">${esc(v.strategy_version || "")}</div></td>
+        <td>${v.active ? '<span class="tag ok">ACTIVE</span>' : '<span class="muted">-</span>'}</td>
+        <td>${esc(tsAny(v.created_at))}</td>
+        <td class="${vCls}">${esc(v.verdict || "-")}</td>
+        <td class="left">${paramTagsHtml(v.params)}</td>
+        <td class="left">${lcb.rounds ? `<span class="muted">${esc(lcb.rounds)} 轮 · </span>${lcbTagsHtml(lcb)}` : '<span class="muted">-</span>'}</td>
+      </tr>`;
+    }).join("");
+    return `
+    <section id="training">
+      ${conflictNote}${errNote}
+      <div class="cards">
+        <div class="card"><div class="k">当日训练状态</div><div class="v ${statusCls}">${esc(status)}</div>
+          <div class="s">${esc(today.cycle_date || "-")}</div></div>
+        <div class="card"><div class="k">Verdict</div><div class="v ${verdictCls}">${esc(verdict)}</div>
+          <div class="s">${esc(today.run_id || "-")} · gate ${esc(gc.failed ?? "-")}/${esc(gc.total ?? "-")} fail</div></div>
+        <div class="card"><div class="k">Trials / 候选</div><div class="v">${esc(today.trials ?? 0)}</div>
+          <div class="s">${esc(today.candidate_id || "-")}</div></div>
+        <div class="card"><div class="k">LCB 轮次 / 通过</div><div class="v">${esc(today.lcb_rounds ?? checks.length)}</div>
+          <div class="s">${esc(lcbPassed)} / ${esc(checks.length)} passed</div></div>
+        <div class="card"><div class="k">Kaggle</div><div class="v ${kaggle.used ? "up" : "muted"}">${kaggle.used ? "USED" : "未用"}</div>
+          <div class="s">${kaggle.installed ? "已安装" : "未安装"} · ${esc(kaggle.detail || "-")}</div></div>
+        <div class="card"><div class="k">RD-Agent</div><div class="v ${rd.used ? "up" : "muted"}">${rd.used ? "USED" : "未用"}</div>
+          <div class="s">${rd.installed ? "已安装" : "未安装"} · ${esc(rd.detail || "-")}</div></div>
+      </div>
+      <div class="panel">
+        <div class="sec-head"><h2>当日 Autoresearch 摘要</h2><span class="count">${esc(tr.date || today.cycle_date || "-")} · 当前版本 ${esc(tr.active_version || "-")}</span></div>
+        <div class="kv">
+          <div><div class="k">Run ID</div><div class="v">${esc(today.run_id || "-")}</div></div>
+          <div><div class="k">Research Agent</div><div class="v">${esc(ra.engine || "omp")} · ${esc(ra.version || "-")}</div></div>
+          <div><div class="k">Agent 安装 / 使用</div><div class="v">${ra.installed ? '<span class="up">installed</span>' : '<span class="warn">unavailable</span>'} / ${ra.used ? '<span class="up">used</span>' : '<span class="muted">not used</span>'}</div></div>
+          <div><div class="k">Agent 详情</div><div class="v">${esc(ra.detail || "-")}</div></div>
+          <div><div class="k">Kaggle 使用</div><div class="v">${kaggle.used ? '<span class="up">used in cycle</span>' : '<span class="muted">not used</span>'} · ${kaggle.installed ? "installed" : "not installed"}</div></div>
+          <div><div class="k">Kaggle 详情</div><div class="v">${esc(kaggle.detail || "-")}</div></div>
+          <div><div class="k">RD-Agent 使用</div><div class="v">${rd.used ? '<span class="up">used in cycle</span>' : '<span class="muted">not used</span>'} · ${rd.installed ? "installed" : "not installed"}</div></div>
+          <div><div class="k">RD-Agent 详情</div><div class="v">${esc(rd.detail || "-")}</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="sec-head"><h2>训练阶段（Stages）</h2><span class="count">${stages.length} stages</span></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Stage</th><th>Status</th><th>Started</th><th>Ended</th></tr></thead>
+          <tbody>${stageRows || '<tr><td colspan="4" class="empty">暂无阶段记录</td></tr>'}</tbody>
+        </table></div>
+      </div>
+      <div class="panel">
+        <div class="sec-head"><h2>LCB 检查（Gate Report）</h2><span class="count">${today.lcb_rounds ?? checks.length} rounds · ${lcbPassed}/${checks.length} passed</span></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Check</th><th>Value</th><th>Threshold</th><th>Result</th></tr></thead>
+          <tbody>${lcbRows || '<tr><td colspan="4" class="empty">今日暂无 LCB 检查（gate_report 尚未生成）</td></tr>'}</tbody>
+        </table></div>
+      </div>
+      <div class="panel">
+        <div class="sec-head"><h2>假设与验证（Hypotheses）</h2><span class="count">${hypotheses.length} hypotheses</span></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>ID</th><th>Family</th><th>机制 / 假设</th><th>决策</th><th>验证 / Metrics</th></tr></thead>
+          <tbody>${hypRows || '<tr><td colspan="5" class="empty">暂无 hypotheses</td></tr>'}</tbody>
+        </table></div>
+      </div>
+      <div class="panel">
+        <div class="sec-head"><h2>当前生效参数</h2><span class="count">${esc(tr.active_version || "no active version")}</span></div>
+        <div class="kv">${tr.current_params ? paramKvHtml(tr.current_params) : '<div class="empty">暂无生效版本 / 参数</div>'}</div>
+      </div>
+      <div class="panel">
+        <div class="sec-head"><h2>历史版本参数（按版本标签）</h2><span class="count">${versions.length} versions</span></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>版本标签</th><th>Active</th><th>创建时间</th><th>Verdict</th><th>参数</th><th>LCB</th></tr></thead>
+          <tbody>${versionRows || '<tr><td colspan="6" class="empty">Registry 暂无已发布版本</td></tr>'}</tbody>
+        </table></div>
+        <div class="note">版本标签按训练日期生成 V&lt;YYYYMMDD&gt;，同一天第 2 个版本为 -2，第 3 个为 -3；最新版本在前。</div>
+      </div>
+    </section>`;
+  }
+
   function render() {
     const hash = (window.location.hash || "#overview").replace(/^#/, "");
     if (hash === "positions") $("view").innerHTML = renderPositions();
     else if (hash === "fills") $("view").innerHTML = renderFills();
     else if (hash === "runtime") $("view").innerHTML = renderRuntime();
+    else if (hash === "training") $("view").innerHTML = renderTraining();
     else if (hash === "params") $("view").innerHTML = renderParamsPage();
     else $("view").innerHTML = renderOverview();
   }
@@ -570,6 +741,7 @@
       ["runtime", "runtime"],
       ["history", "history"],
       ["daily", "daily"],
+      ["training", "training"],
     ];
     const results = await Promise.allSettled(specs.map(([, p]) => apiGet(p)));
     if (mySeq !== seq) return;

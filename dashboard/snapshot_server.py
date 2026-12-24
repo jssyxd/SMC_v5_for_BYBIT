@@ -10,6 +10,7 @@ Endpoints:
   GET /runtime   runtime_state.json from SMC_LOG_DIR
   GET /history   equity_history.jsonl summary
   GET /daily     realized PnL / fills grouped by UTC day (best effort)
+  GET /training  daily autoresearch status, LCB checks and version history
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ import hmac
 import hashlib
 import json
 import os
+import sqlite3
 import threading
 import time
 import urllib.error
@@ -477,6 +479,487 @@ def build_daily() -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Daily autoresearch training read-only view
+# ---------------------------------------------------------------------------
+
+def _read_json_file(path: Path) -> dict | None:
+    try:
+        if path.exists():
+            data = json.loads(path.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else None
+    except Exception:
+        pass
+    return None
+
+
+def _ledger_rows(state_root: Path) -> dict:
+    out: dict = {"runs": [], "stages": [], "trials": [], "errors": []}
+    db_path = state_root / "ledger.db"
+    if not db_path.exists():
+        out["errors"].append(f"ledger.db not found under {state_root}")
+        return out
+    conn = None
+    try:
+        conn = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True, timeout=2.0)
+        conn.row_factory = sqlite3.Row
+        queries = {
+            "runs": "SELECT * FROM runs ORDER BY started_utc DESC",
+            "stages": "SELECT * FROM stage_events ORDER BY id",
+            "trials": "SELECT * FROM trials ORDER BY id",
+        }
+        for key, sql in queries.items():
+            try:
+                out[key] = [dict(r) for r in conn.execute(sql).fetchall()]
+            except Exception as exc:
+                out[key] = []
+                out["errors"].append(f"ledger query {key} failed: {type(exc).__name__}: {exc}")
+    except Exception as exc:
+        out["errors"].append(f"ledger open failed: {type(exc).__name__}: {exc}")
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+    return out
+
+
+def _normalize_lcb_checks(gate_report: dict | None) -> list[dict]:
+    """Extract LCB checks from a gate report in either native or legacy shape."""
+    if not isinstance(gate_report, dict):
+        return []
+    raw = gate_report.get("checks")
+    items: list[dict] = []
+    if isinstance(raw, list):
+        items = [c for c in raw if isinstance(c, dict)]
+    elif isinstance(raw, dict):
+        for name, c in raw.items():
+            if isinstance(c, dict):
+                item = dict(c)
+                item.setdefault("name", name)
+                items.append(item)
+            else:
+                items.append({"name": name, "value": c})
+    if not items:
+        for key, value in gate_report.items():
+            if "lcb" not in key.lower():
+                continue
+            if isinstance(value, dict):
+                item = dict(value)
+                item.setdefault("name", key)
+                items.append(item)
+            elif isinstance(value, list):
+                for entry in value:
+                    if isinstance(entry, dict):
+                        item = dict(entry)
+                        item.setdefault("name", key)
+                        items.append(item)
+            else:
+                items.append({"name": key, "value": value,
+                              "threshold": gate_report.get(f"{key}_threshold")})
+    checks: list[dict] = []
+    for c in items:
+        name = str(c.get("name") or c.get("check") or c.get("key") or c.get("id") or "")
+        if "lcb" not in name.lower():
+            continue
+        value = c.get("observed", c.get("value", c.get("observation")))
+        threshold = c.get("threshold")
+        if isinstance(c.get("passed"), bool):
+            passed = c["passed"]
+        elif "status" in c:
+            passed = str(c.get("status")).upper() == "PASS"
+        elif "ok" in c:
+            passed = bool(c.get("ok"))
+        else:
+            passed = bool(c.get("pass", False))
+        checks.append({
+            "name": name,
+            "value": value,
+            "threshold": threshold,
+            "passed": bool(passed),
+        })
+    return checks
+
+
+def _summarize_gate_checks(gate_report: dict | None) -> dict:
+    """Count every gate check in a gate report (not only the LCB subset)."""
+    if not isinstance(gate_report, dict):
+        return {"total": 0, "failed": 0, "failed_names": []}
+    raw = gate_report.get("checks")
+    items: list[dict] = []
+    if isinstance(raw, list):
+        items = [c for c in raw if isinstance(c, dict)]
+    elif isinstance(raw, dict):
+        for name, c in raw.items():
+            if isinstance(c, dict):
+                item = dict(c)
+                item.setdefault("name", name)
+                items.append(item)
+            else:
+                items.append({"name": name, "value": c, "passed": bool(c)})
+    failed: list[str] = []
+    for c in items:
+        name = str(c.get("name") or c.get("check") or c.get("key") or c.get("id") or "")
+        if isinstance(c.get("passed"), bool):
+            passed = c["passed"]
+        elif "status" in c:
+            passed = str(c.get("status")).upper() == "PASS"
+        elif "ok" in c:
+            passed = bool(c.get("ok"))
+        else:
+            passed = bool(c.get("pass", False))
+        if not passed:
+            failed.append(name)
+    return {"total": len(items), "failed": len(failed), "failed_names": failed}
+
+
+def _resolve_verdict(ledger_verdict, gate_report: dict | None) -> tuple:
+    """Gate report checks are authoritative; a failed check can never show PASS."""
+    summary = _summarize_gate_checks(gate_report)
+    gate_verdict = gate_report.get("verdict") if isinstance(gate_report, dict) else None
+    ledger_pass = (str(ledger_verdict).upper() in ("PASS", "APPROVED")
+                   if ledger_verdict else False)
+    conflict = False
+    if isinstance(gate_report, dict):
+        verdict = gate_verdict
+        if summary["total"] > 0 and summary["failed"] > 0:
+            if not verdict or str(verdict).upper() in ("PASS", "APPROVED", "ACCEPT"):
+                verdict = "REJECT"
+            conflict = ledger_pass or (
+                gate_verdict is not None
+                and str(gate_verdict).upper() in ("PASS", "APPROVED"))
+        elif verdict is None and summary["total"] > 0:
+            verdict = "PASS"
+        if verdict is None:
+            verdict = ledger_verdict
+    else:
+        verdict = ledger_verdict
+    return verdict, summary, conflict
+
+
+def _collect_run_artifacts(state_root: Path) -> dict:
+    outcomes_by_candidate: dict[str, dict] = {}
+    outcomes_by_run: dict[str, dict] = {}
+    gates_by_candidate: dict[str, dict] = {}
+    gates_by_run: dict[str, dict] = {}
+    runs_root = state_root / "runs"
+    if not runs_root.exists():
+        return {
+            "outcomes_by_candidate": outcomes_by_candidate,
+            "outcomes_by_run": outcomes_by_run,
+            "gates_by_candidate": gates_by_candidate,
+            "gates_by_run": gates_by_run,
+        }
+    for cycle_dir in sorted(runs_root.iterdir()):
+        if not cycle_dir.is_dir():
+            continue
+        cycle_date = cycle_dir.name
+        for run_dir in sorted(cycle_dir.iterdir()):
+            if not run_dir.is_dir():
+                continue
+            run_id = run_dir.name
+            outcome = _read_json_file(run_dir / "research_outcome.json")
+            if outcome is not None:
+                entry = {
+                    "outcome": outcome,
+                    "cycle_date": cycle_date,
+                    "run_id": run_id,
+                    "parameter_diff": outcome.get("parameter_diff")
+                    if isinstance(outcome.get("parameter_diff"), dict) else {},
+                }
+                outcomes_by_run[run_id] = entry
+                cid = outcome.get("candidate_id")
+                if cid:
+                    outcomes_by_candidate[str(cid)] = entry
+            gate = _read_json_file(run_dir / "gate_report.json")
+            if gate is not None:
+                entry = {
+                    "gate_report": gate,
+                    "cycle_date": cycle_date,
+                    "run_id": run_id,
+                    "lcb_checks": _normalize_lcb_checks(gate),
+                    "verdict": gate.get("verdict"),
+                }
+                gates_by_run[run_id] = entry
+                cid = gate.get("candidate_id")
+                if cid:
+                    gates_by_candidate[str(cid)] = entry
+    return {
+        "outcomes_by_candidate": outcomes_by_candidate,
+        "outcomes_by_run": outcomes_by_run,
+        "gates_by_candidate": gates_by_candidate,
+        "gates_by_run": gates_by_run,
+    }
+
+
+def _manifest_params(manifest: dict, outcome: dict | None) -> dict:
+    for source in (manifest, manifest.get("candidate") if isinstance(manifest.get("candidate"), dict) else {}):
+        if not isinstance(source, dict):
+            continue
+        for key in ("parameter_diff", "parameters", "params"):
+            value = source.get(key)
+            if isinstance(value, dict) and value:
+                return value
+    if isinstance(outcome, dict):
+        for key in ("parameter_diff", "parameters", "params"):
+            value = outcome.get(key)
+            if isinstance(value, dict) and value:
+                return value
+    return {}
+
+
+def _component_entry(components: dict | None, name: str) -> dict:
+    if not isinstance(components, dict):
+        return {"used": False, "installed": False,
+                "detail": "components_status.json not found"}
+    tools = components.get("tools")
+    tool = tools.get(name) if isinstance(tools, dict) else None
+    if not isinstance(tool, dict):
+        return {"used": False, "installed": False,
+                "detail": "not listed in components_status.json"}
+    installed = bool(tool.get("installed", False))
+    used = bool(tool.get("used_in_cycle", tool.get("used", False)))
+    bits = []
+    if tool.get("version"):
+        bits.append(str(tool.get("version")))
+    if tool.get("note"):
+        bits.append(str(tool.get("note")))
+    detail = "; ".join(bits) if bits else ("installed" if installed else "not installed")
+    return {"used": used, "installed": installed, "detail": detail}
+
+
+def _version_date(manifest: dict, outcome_entry: dict | None, run_id: str | None) -> str:
+    if outcome_entry and outcome_entry.get("cycle_date"):
+        return str(outcome_entry["cycle_date"])
+    if run_id and len(run_id) >= 10 and run_id[4] == "-" and run_id[7] == "-":
+        return run_id[:10]
+    created = str(manifest.get("created_at_utc") or manifest.get("approved_at_utc") or "")
+    if len(created) >= 10 and created[4] == "-" and created[7] == "-":
+        return created[:10]
+    return datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d")
+
+
+def build_training(state_root=None, components_path=None) -> dict:
+    """Build the daily autoresearch dashboard payload from read-only state."""
+    root = Path(state_root) if state_root is not None else Path(
+        os.environ.get("SMC_AUTO_STATE") or "/var/lib/smc-auto")
+    if components_path is not None:
+        comp_path = Path(components_path)
+    else:
+        comp_path = Path(os.environ.get("SMC_AUTO_COMPONENTS")
+                         or os.environ.get("SMC_AUTO_COMPONENTS_STATUS")
+                         or "/opt/smc-auto/components_status.json")
+
+    ledger = _ledger_rows(root)
+    state_errors = list(ledger.get("errors") or [])
+    runs = ledger["runs"]
+    stages = ledger["stages"]
+    trials = ledger["trials"]
+    artifacts = _collect_run_artifacts(root)
+    components = _read_json_file(comp_path)
+    if comp_path.exists() and components is None:
+        state_errors.append(f"components file unreadable: {comp_path}")
+
+    runs_by_id = {str(r.get("run_id")): r for r in runs if r.get("run_id")}
+    runs_by_candidate = {str(r.get("candidate_id")): r for r in runs if r.get("candidate_id")}
+
+    latest_run = runs[0] if runs else None
+    if latest_run:
+        cycle_date = str(latest_run.get("cycle_date_local") or "")
+        run_id = str(latest_run.get("run_id") or "")
+    else:
+        cycle_date = datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d")
+        run_id = ""
+
+    run_dir = root / "runs" / cycle_date / run_id if cycle_date and run_id else None
+    outcome = None
+    if run_dir is not None:
+        outcome = _read_json_file(run_dir / "research_outcome.json")
+        if outcome is None and run_id in artifacts["outcomes_by_run"]:
+            outcome = artifacts["outcomes_by_run"][run_id].get("outcome")
+
+    # Today's gate report: selected run first, then any same-cycle run that has one.
+    gate_report = None
+    if run_dir is not None:
+        gate_report = _read_json_file(run_dir / "gate_report.json")
+    if gate_report is None:
+        same_day = [e for e in artifacts["gates_by_run"].values()
+                    if e.get("cycle_date") == cycle_date]
+        same_day.sort(key=lambda e: str(e.get("run_id") or ""), reverse=True)
+        if same_day:
+            gate_report = same_day[0].get("gate_report")
+    lcb_checks = _normalize_lcb_checks(gate_report)
+
+    run_stages = []
+    for s in stages:
+        if run_id and str(s.get("run_id")) == run_id:
+            run_stages.append({
+                "stage": s.get("stage"),
+                "status": s.get("status"),
+                "started_utc": s.get("started_utc"),
+                "ended_utc": s.get("ended_utc"),
+            })
+
+    run_trials = [t for t in trials if run_id and str(t.get("run_id")) == run_id]
+
+    verdict, gate_summary, verdict_conflict = _resolve_verdict(
+        latest_run.get("verdict") if latest_run else None, gate_report)
+    candidate_id = None
+    if latest_run:
+        candidate_id = latest_run.get("candidate_id")
+    if not candidate_id and isinstance(gate_report, dict):
+        candidate_id = gate_report.get("candidate_id")
+    if not candidate_id and isinstance(outcome, dict):
+        candidate_id = outcome.get("candidate_id")
+
+    hypotheses = []
+    if isinstance(outcome, dict) and isinstance(outcome.get("hypotheses"), list):
+        hypotheses = outcome["hypotheses"]
+
+    env = _read_json_file(root / "runs" / cycle_date / "environment.json") if cycle_date else None
+    agent_cli = env.get("agent_cli") if isinstance(env, dict) and isinstance(env.get("agent_cli"), dict) else {}
+    research_used = any(s.get("stage") == "RESEARCH" for s in run_stages) or outcome is not None
+    research_version = agent_cli.get("version")
+    research_binary = agent_cli.get("binary") or "omp"
+    research_installed = bool(agent_cli.get("available", False))
+    if not env:
+        research_detail = "environment.json not found"
+    else:
+        research_detail = str(research_version or research_binary)
+        if not research_installed:
+            research_detail += " (unavailable)"
+
+    today = {
+        "cycle_date": cycle_date,
+        "run_id": latest_run.get("run_id") if latest_run else None,
+        "status": latest_run.get("status") if latest_run else None,
+        "verdict": verdict,
+        "verdict_conflict": verdict_conflict,
+        "gate_checks": gate_summary,
+        "candidate_id": candidate_id,
+        "stages": run_stages,
+        "trials": len(run_trials),
+        "lcb_rounds": len(lcb_checks),
+        "lcb_checks": lcb_checks,
+        "hypotheses": hypotheses,
+        "kaggle": _component_entry(components, "kaggle"),
+        "rd_agent": _component_entry(components, "rd_agent"),
+        "research_agent": {
+            "engine": "omp",
+            "installed": research_installed,
+            "version": research_version,
+            "binary": research_binary,
+            "used": bool(research_used),
+            "detail": research_detail,
+        },
+    }
+
+    # Registry versions, newest first, with labels V<YYYYMMDD>[-N] per day.
+    pointer = _read_json_file(root / "registry" / "active.json")
+    active_raw = None
+    if isinstance(pointer, dict):
+        active_raw = pointer.get("strategy_version") or pointer.get("version")
+    elif isinstance(pointer, str):
+        active_raw = pointer
+    active_raw = str(active_raw) if active_raw else None
+
+    versions: list[dict] = []
+    versions_dir = root / "registry" / "versions"
+    if versions_dir.exists():
+        for manifest_path in sorted(versions_dir.glob("*/manifest.json")):
+            manifest = _read_json_file(manifest_path)
+            if not manifest:
+                continue
+            raw_version = str(manifest.get("strategy_version") or manifest_path.parent.name)
+            cid = str(manifest.get("candidate_id") or "") or None
+            m_run_id = str(manifest.get("run_id") or "") or None
+            outcome_entry = artifacts["outcomes_by_candidate"].get(cid) if cid else None
+            if outcome_entry is None and m_run_id:
+                outcome_entry = artifacts["outcomes_by_run"].get(m_run_id)
+            if outcome_entry is None and cid:
+                for rid, entry in artifacts["outcomes_by_run"].items():
+                    o = entry.get("outcome") or {}
+                    if o.get("candidate_id") == cid or cid.startswith(rid):
+                        outcome_entry = entry
+                        m_run_id = m_run_id or rid
+                        break
+            if not m_run_id and outcome_entry:
+                m_run_id = outcome_entry.get("run_id")
+            if not m_run_id and cid:
+                for rid in artifacts["outcomes_by_run"]:
+                    if cid.startswith(rid):
+                        m_run_id = rid
+                        break
+
+            manifest_outcome = outcome_entry.get("outcome") if outcome_entry else None
+            params = _manifest_params(manifest, manifest_outcome)
+
+            # Gate report: immutable copy in the version dir, then run artifacts.
+            gate = _read_json_file(manifest_path.parent / "gate_report.json")
+            if gate is None and cid:
+                gate_entry = artifacts["gates_by_candidate"].get(cid)
+                if gate_entry:
+                    gate = gate_entry.get("gate_report")
+            if gate is None and m_run_id:
+                gate_entry = artifacts["gates_by_run"].get(m_run_id)
+                if gate_entry:
+                    gate = gate_entry.get("gate_report")
+            v_lcb_checks = _normalize_lcb_checks(gate)
+            run_row = runs_by_id.get(m_run_id) if m_run_id else None
+            if run_row is None and cid:
+                run_row = runs_by_candidate.get(cid)
+            ledger_v_verdict = ((run_row.get("verdict") if run_row else None)
+                                or manifest.get("release_status"))
+            v_verdict, v_gate_summary, v_conflict = _resolve_verdict(ledger_v_verdict, gate)
+
+            created_at = manifest.get("created_at_utc") or manifest.get("approved_at_utc")
+            v_date = _version_date(manifest, outcome_entry, m_run_id)
+            versions.append({
+                "version_label": "",
+                "strategy_version": raw_version,
+                "created_at": created_at,
+                "active": bool(active_raw and raw_version == active_raw),
+                "params": params,
+                "lcb": {
+                    "rounds": len(v_lcb_checks),
+                    "checks": v_lcb_checks,
+                    "all_passed": (all(c["passed"] for c in v_lcb_checks)
+                                   if v_lcb_checks else None),
+                },
+                "verdict": v_verdict,
+                "verdict_conflict": v_conflict,
+                "gate_checks": v_gate_summary,
+                "_cycle_date": v_date,
+            })
+
+    versions.sort(key=lambda v: (v["_cycle_date"], str(v.get("created_at") or ""),
+                                 str(v.get("strategy_version") or "")))
+    daily_counts: dict[str, int] = {}
+    for v in versions:
+        day = v["_cycle_date"]
+        daily_counts[day] = daily_counts.get(day, 0) + 1
+        suffix = f"-{daily_counts[day]}" if daily_counts[day] > 1 else ""
+        v["version_label"] = f"V{day.replace('-', '')}{suffix}"
+    versions.reverse()
+    for v in versions:
+        v.pop("_cycle_date", None)
+
+    active_version = next((v["version_label"] for v in versions if v["active"]), None)
+    active_entry = next((v for v in versions if v["active"]), None)
+    current_params = dict(active_entry["params"]) if active_entry else None
+
+    return {
+        "generated_at": now_iso(),
+        "date": cycle_date,
+        "active_version": active_version,
+        "today": today,
+        "current_params": current_params,
+        "versions": versions,
+        "state_errors": state_errors,
+    }
+
+
+# ---------------------------------------------------------------------------
 # HTTP handler
 # ---------------------------------------------------------------------------
 
@@ -497,7 +980,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _authorized(self, parsed) -> bool:
         if not TOKEN:
-            return True
+            return os.environ.get("SNAPSHOT_ALLOW_UNAUTH", "").strip().lower() in (
+                "1", "true", "yes", "on")
         auth = self.headers.get("Authorization", "")
         if hmac.compare_digest(auth, f"Bearer {TOKEN}"):
             return True
@@ -540,10 +1024,13 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/daily":
                 self._send(200, json.dumps(build_daily(), ensure_ascii=False).encode("utf-8"))
                 return
+            if path == "/training":
+                self._send(200, json.dumps(build_training(), ensure_ascii=False, default=str).encode("utf-8"))
+                return
             if path in ("/", "/index.html"):
                 self._send(200, json.dumps({
                     "service": SERVICE, "read_only": True,
-                    "endpoints": ["/health", "/status", "/runtime", "/history", "/daily"],
+                    "endpoints": ["/health", "/status", "/runtime", "/history", "/daily", "/training"],
                 }).encode("utf-8"))
                 return
             self._send(404, b'{"error":"not found"}')
