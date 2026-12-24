@@ -2,15 +2,23 @@
 
 This data collector has **no LLM dependency and no exchange API key requirement**.
 It calls Bybit V5 public market data directly and writes the same Parquet layout
-expected by `bybit_lab/smc/data.py`:
+expected by `bybit_lab/smc/data.py`, plus the funding lake that
+`autoresearch/feature_lab.py` and `ml/features.py` read:
 
 ```
 /data/bybit_perpetuals/
-├── BTCUSDT/15m/BTCUSDT_15m.parquet
+├── BTCUSDT/15m/BTCUSDT_15m.parquet        trade klines
+├── BTCUSDT/15m/BTCUSDT_mark_15m.parquet   mark price (--with-mark)
 ├── ETHUSDT/15m/ETHUSDT_15m.parquet
 ├── SOLUSDT/15m/SOLUSDT_15m.parquet
 ├── BNBUSDT/15m/BNBUSDT_15m.parquet
-└── data-manifest.json
+└── data-manifest.json                     sha256 + coverage for every file
+
+/data/funding_rate_bybit/                  (default: {root}/../funding_rate_bybit)
+├── BTCUSDT/BTCUSDT_funding_rate.parquet
+├── ETHUSDT/ETHUSDT_funding_rate.parquet
+├── SOLUSDT/SOLUSDT_funding_rate.parquet
+└── BNBUSDT/BNBUSDT_funding_rate.parquet
 ```
 
 ## 1. Install on the 1-core / 1GB VPS
@@ -25,7 +33,7 @@ python3 -m venv .venv-sync
 pip install -r automation/requirements-sync.txt
 ```
 
-For a first historical backfill:
+For a first historical backfill (klines + funding):
 
 ```bash
 python automation/sync_bybit_ohlcv.py --root /data/bybit_perpetuals
@@ -34,6 +42,13 @@ python automation/sync_bybit_ohlcv.py --root /data/bybit_perpetuals
 The default first start is 2021-12-21T19:30:00Z to align with the existing
 research dataset. Override with `--start` only when intentionally changing
 the research history boundary.
+
+Funding starts at `--funding-start` (default 2025-09-10T00:00:00Z), the
+coverage the E2E funded-window pack is anchored on. Bybit serves funding back
+to 2020, but SOLUSDT settled every **2h** between 2022-11-10 and 2022-12-20,
+which the 8h cost model in `autoresearch/realism.py` cannot represent. The
+default floor keeps every symbol on one 8h grid; moving it earlier requires
+first changing that cost model.
 
 ## 2. Incremental updates
 
@@ -48,11 +63,15 @@ retries transient API errors, de-duplicates timestamps, validates OHLCV and
 the complete 15m grid, writes Parquet atomically, and updates SHA256 manifest.
 A detected gap stops publication rather than silently accepting incomplete data.
 
+Each run also advances the funding lake and, with `--with-mark`, the mark-price
+series. Funding settlements are validated against a continuous 8h grid, so a
+missing settlement is a hard failure, not a silently smaller cost.
+
 Use a systemd timer or cron; do not run overlapping copies. The script has an
 exclusive lock outside the dataset folder. Suggested cron (adjust the venv path):
 
 ```cron
-2,17,32,47 * * * * /path/to/SMC_v5_for_BYBIT/bybit_lab/.venv-sync/bin/python /path/to/SMC_v5_for_BYBIT/bybit_lab/automation/sync_bybit_ohlcv.py --root /data/bybit_perpetuals >> /var/log/bybit-data-sync.log 2>&1
+2,17,32,47 * * * * /path/to/SMC_v5_for_BYBIT/bybit_lab/.venv-sync/bin/python /path/to/SMC_v5_for_BYBIT/bybit_lab/automation/sync_bybit_ohlcv.py --root /data/bybit_perpetuals --with-mark >> /var/log/bybit-data-sync.log 2>&1
 ```
 
 The offset gives the just-closed candle time to settle. If a run fails, the next
@@ -93,15 +112,16 @@ Kaggle is a training input, not a live trading dependency.
 
 ## 4. Research integration
 
-Set this environment variable for the existing research code:
+Set these environment variables for the existing research code:
 
 ```bash
 export BYBIT_DATA_ROOT=/data/bybit_perpetuals
+export BYBIT_FUNDING_ROOT=/data/funding_rate_bybit
 ```
 
 The existing `smc/data.py` loader then reads the same filenames without changing
-strategy code. Kaggle notebooks should set `BYBIT_DATA_ROOT` to the mounted
-Kaggle input directory.
+strategy code, and `ml/features.py` picks up the funding lake. Kaggle
+notebooks should set both to the mounted Kaggle input directory.
 
 ## 5. Pi / Hermes role
 
@@ -113,8 +133,10 @@ explicit approval.
 
 ## Important limitations
 
-- This first collector handles **15m OHLCV only**. It does not fetch funding,
-  mark/index candles, trades, or order-book history.
+- It collects **15m OHLCV, 8h funding and (optionally) 15m mark price**. It
+  does not fetch index-price candles, trades, or order-book history.
+- Funding is limited to the 8h settlement grid the cost model assumes; see
+  `--funding-start` above for why the default floor is not earlier.
 - It does not automatically rewrite old candles. If an upstream correction or
   historical gap is detected, stop and run a separately reviewed repair.
 - Do not treat OHLCV completeness as proof that the trading strategy has edge.
