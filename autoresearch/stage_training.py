@@ -355,6 +355,177 @@ def _protocol_meta(name: str, windows: dict, close_grid, extra: dict | None = No
     return meta
 
 
+def _run_release_protocol(args, market, funding, t_close, close_grid, out_dir, t0) -> int:
+    """Release protocol: the frozen D-2 fold on the rolling [D-2, T] window.
+
+    The daily cycle needs one number from the final test window: the
+    performance of a *frozen* candidate on the days that follow the
+    snapshot.  It does not need the training pack, the ablations, or the
+    slippage sweep; it needs the fold fitted at the D-2 cutoff and that
+    fold applied to [D-2, T].
+
+    This protocol therefore fits exactly one fold (cutoff = the HOLDOUT
+    start, so no label inside the final test window is ever fitted), scores
+    only the release window, and reports the release-window metrics.  It is
+    the same computation the `stages` protocol performs for its HOLDOUT
+    segment, without the rest of the pack.
+
+    The pooled out-of-sample block is not produced here: it belongs to the
+    research view, which the daily cycle reads from the research agent's
+    own run.  A caller that needs both must run both protocols.
+    """
+    windows = _with_boundaries(pack_windows(t_close))
+    protocol = _protocol_meta(
+        "release_window_v1", windows, close_grid,
+        extra={"holdout_use": "release window [D-2, T] with the frozen D-2 fold",
+               "fold_cutoff": "HOLDOUT start (D-2 00:00 local)",
+               "equity_base": "initial_equity",
+               "equity_base_note": "the release window is a standalone prequential test "
+                                   "from the initial capital; it is not chained onto the "
+                                   "training pack's equity curve"})
+
+    ws = windows["windows"]
+    hold = ws["HOLDOUT"]
+    # The fold is fitted at the HOLDOUT start: every label that matured
+    # before D-2 is eligible, nothing inside [D-2, T] is.
+    port_strategy.configure_windows(_windows_for(windows), _validation_for(windows))
+    rows, segment, _eq = _run_segment(
+        market, funding, "RELEASE", "OOS",
+        ws["W_m1"]["start_ms"], hold["start_ms"], hold["end_ms"],
+        hold["start_ms"], hold["end_ms"],
+        PRIMARY_SLIPPAGE_BPS, True, INITIAL_EQUITY)
+
+    holdout_m = summarize(rows)
+    holdout_lcb = bootstrap_ev_lcb(rows, "block5d")
+    funding_coverage = verify_funding_coverage(list(rows), funding)
+    audit = _audit(windows)
+
+    summary = {
+        "protocol": protocol,
+        "holdout": holdout_m,
+        "holdout_ev_lcb_block5d": holdout_lcb,
+        "release_window": holdout_m,
+        "release_window_ev_lcb_block5d": holdout_lcb,
+        "release_window_month_clusters": count_month_clusters(rows),
+        "segments": [segment],
+        "gate": {"checks": {"release_ev_lcb_block5d_gt_0": holdout_lcb > 0.0,
+                            "release_trades": int(holdout_m["trades"]) > 0,
+                            "funding_costs_valid": funding_coverage["status"] == "OK"},
+                 "pass": bool(holdout_lcb > 0.0
+                              and int(holdout_m["trades"]) > 0
+                              and funding_coverage["status"] == "OK")},
+        "funding_coverage": funding_coverage,
+        "audit": audit,
+        "elapsed_sec": round(time.time() - t0, 2),
+    }
+
+    metrics = {
+        "holdout_net_ev_usdt": holdout_m["net_expectancy"],
+        "holdout_trades": holdout_m["trades"],
+        "holdout_net_pnl_usdt": holdout_m["net_pnl"],
+        "holdout_ev_lcb_block5d_usdt": holdout_lcb,
+        "release_net_ev_usdt": holdout_m["net_expectancy"],
+        "release_trades": holdout_m["trades"],
+        "release_net_pnl_usdt": holdout_m["net_pnl"],
+        "release_ev_lcb_block5d_usdt": holdout_lcb,
+        "release_month_clusters": count_month_clusters(rows),
+        "funding_incomplete_trades": funding_coverage["trades_incomplete"],
+        "audit_verdict_pass": int(audit["verdict"] == "PASS"),
+    }
+    stderr_extra = {"holdout": holdout_m, "release_window": holdout_m,
+                    "audit_verdict": audit["verdict"], "audit_abstain": audit["abstain"]}
+    return _finalize(summary, metrics, out_dir, rows, rows, stderr_extra)
+
+
+def _run_pooled_protocol(args, market, funding, t_close, close_grid, out_dir, t0) -> int:
+    """Pooled protocol: the out-of-sample half of the weighted training windows.
+
+    This is the evidence a hypothesis is selected on: the pooled
+    out-of-sample block of the five weighted training windows, with its
+    confidence lower bound, the per-stage breakdown, and the executable
+    gates.  It is the `stages` protocol without the ablation runs and the
+    slippage sweep, which are reporting extras rather than selection
+    evidence, and it is a quarter of the cost.
+
+    The final test is not produced here and must not be: the release
+    protocol is the only one that touches the final-test window.
+    """
+    windows = _with_boundaries(pack_windows(t_close))
+    protocol = _protocol_meta(
+        "pack_pooled_oos_v1", windows, close_grid,
+        extra={"holdout_use": "not evaluated by this protocol",
+               "selection_evidence": "pooled out-of-sample half of the weighted windows"})
+
+    port_strategy.configure_windows(_windows_for(windows), _validation_for(windows))
+    primary = _run_segments(market, funding, windows, PRIMARY_SLIPPAGE_BPS, meta_on=True)
+    primary_rows = primary["rows"]
+
+    stage_rows = _pool(primary_rows, exclude_holdout=True)
+    is_rows = _pool(stage_rows, split="IS")
+    oos_rows = _pool(stage_rows, split="OOS")
+    holdout_rows = [r for r in primary_rows if r["slice"] == "HOLDOUT"]
+
+    per_stage = {}
+    for name, _w in STAGE_WEIGHTS:
+        per_stage[name] = {
+            "is": summarize(_pool(stage_rows, stage=name, split="IS")),
+            "oos": summarize(_pool(stage_rows, stage=name, split="OOS")),
+            "oos_ev_lcb_block5d": bootstrap_ev_lcb(_pool(stage_rows, stage=name, split="OOS"), "block5d"),
+            "oos_ev_lcb_month": bootstrap_ev_lcb(_pool(stage_rows, stage=name, split="OOS"), "month"),
+        }
+    funding_coverage = verify_funding_coverage(list(oos_rows), funding)
+    gate = _gates(stage_rows, oos_rows, funding_coverage=funding_coverage)
+    is_m, oos_m = summarize(is_rows), summarize(oos_rows)
+    audit = _audit(windows)
+    holdout_m = summarize(holdout_rows)
+
+    summary = {
+        "protocol": protocol,
+        "overall_is": is_m,
+        "overall_oos": oos_m,
+        "overall_oos_ev_lcb_block5d_usdt": bootstrap_ev_lcb(oos_rows, "block5d"),
+        "overall_oos_ev_lcb_month_cluster_usdt": bootstrap_ev_lcb(oos_rows, "month"),
+        "per_stage": per_stage,
+        "segments": primary["segments"],
+        "holdout": holdout_m,
+        "holdout_ev_lcb_block5d": bootstrap_ev_lcb(holdout_rows, "block5d"),
+        "gate": gate,
+        "funding_coverage": funding_coverage,
+        "audit": audit,
+        "elapsed_sec": round(time.time() - t0, 2),
+    }
+
+    metrics = {
+        "stage_oos_net_ev_usdt": oos_m["net_expectancy"],
+        "stage_oos_ev_lcb_block5d_usdt": summary["overall_oos_ev_lcb_block5d_usdt"],
+        "stage_oos_ev_lcb_month_usdt": summary["overall_oos_ev_lcb_month_cluster_usdt"],
+        "stage_oos_net_pnl_usdt": oos_m["net_pnl"],
+        "stage_oos_pf": oos_m["profit_factor"],
+        "stage_oos_sharpe": oos_m["sharpe"],
+        "stage_oos_calmar": oos_m["calmar"],
+        "stage_oos_maxdd_pct": oos_m["max_drawdown_pct"],
+        "stage_oos_trades": oos_m["trades"],
+        "stage_oos_win_rate": oos_m["win_rate"],
+        "stage_is_net_ev_usdt": is_m["net_expectancy"],
+        "holdout_net_ev_usdt": holdout_m["net_expectancy"],
+        "holdout_trades": holdout_m["trades"],
+        "holdout_net_pnl_usdt": holdout_m["net_pnl"],
+        "gate_pass": int(gate["pass"]),
+        "oos_month_clusters": gate["oos_month_clusters"],
+        "oos_block5d_clusters": gate["oos_block5d_clusters"],
+        "funding_incomplete_trades": funding_coverage["trades_incomplete"],
+        "audit_verdict_pass": int(audit["verdict"] == "PASS"),
+    }
+    for name, _w in STAGE_WEIGHTS:
+        metrics[f"{name}_oos_net_ev_usdt"] = per_stage[name]["oos"]["net_expectancy"]
+        metrics[f"{name}_oos_trades"] = per_stage[name]["oos"]["trades"]
+        metrics[f"{name}_is_net_ev_usdt"] = per_stage[name]["is"]["net_expectancy"]
+
+    stderr_extra = {"gate": gate, "overall_oos": oos_m,
+                    "audit_verdict": audit["verdict"], "audit_abstain": audit["abstain"]}
+    return _finalize(summary, metrics, out_dir, primary_rows, holdout_rows, stderr_extra)
+
+
 def _run_stages_protocol(args, market, funding, t_close, close_grid, out_dir, t0) -> int:
     windows = _with_boundaries(pack_windows(t_close))
     protocol = _protocol_meta(
@@ -591,8 +762,12 @@ def _run_sealed12m_protocol(args, market, funding, t_close, close_grid, out_dir,
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", default=str(WORKSPACE / "stage_artifacts"))
-    parser.add_argument("--protocol", choices=("stages", "sealed12m"), default="stages",
-                        help="holdout protocol: stages (default) or sealed12m")
+    parser.add_argument("--protocol", choices=("stages", "sealed12m", "release", "pooled"),
+                        default="stages",
+                        help="protocol: stages (default, full pack with ablations), "
+                             "sealed12m, release (frozen D-2 fold on the release "
+                             "window only), or pooled (pooled out-of-sample block "
+                             "only, for hypothesis selection)")
     parser.add_argument("--skip-ablation-uniform", action="store_true",
                         help="skip the uniform-weight ablation (halves runtime)")
     args = parser.parse_args()
@@ -610,6 +785,10 @@ def main() -> int:
 
     if args.protocol == "sealed12m":
         return _run_sealed12m_protocol(args, market, funding, t_close, close_grid, out_dir, t0)
+    if args.protocol == "release":
+        return _run_release_protocol(args, market, funding, t_close, close_grid, out_dir, t0)
+    if args.protocol == "pooled":
+        return _run_pooled_protocol(args, market, funding, t_close, close_grid, out_dir, t0)
     return _run_stages_protocol(args, market, funding, t_close, close_grid, out_dir, t0)
 
 
