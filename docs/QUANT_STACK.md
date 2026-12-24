@@ -153,3 +153,26 @@ python3 scripts/quant_stack_proto.py factor-gate
 - quantskills 只读取了公开 README/SKILL.md，未运行其脚本；GPL-3.0 skills 若合并代码需注意许可证传染。
 - 原型因子筛选为研究性 bar 级代理，不替代 SMC 几何回测；成本按 taker 5.5+2bps 近似，未计资金费与盘口冲击。
 - 基线 OOS 亏损约 −284k USDT 是既定事实（费用 > 毛利），任何新工具/因子不得绕过 gate 宣称盈利；修复策略逻辑前不建议投入 RD-Agent 或训练重型模型。
+
+## 2026-12-24 tooling decision (final)
+
+Final status after the WSL disk cleanup and VPS component audit. Supersedes the "Borrow / Reject" wording above where it differs.
+
+- **qlib**: completely discarded. Contract `autoresearch/spec/2.tools-and-frames.txt` already says not used / not installed.
+- **AlphaGPT**: completely discarded. Installed but never run; Postgres / Birdeye / Solana RPC dependencies.
+- **Credal Transformer as a model**: discarded; keep the self-written `bybit_lab/branches/rework_factors/credal_review.py` executable audit.
+- **RD-Agent**: downgraded to optional offline candidate generator. Evidence: only 3 rounds / one run on 4-symbol daily data, not 15m perps; its gate was win-rate 55/55 (violates the contract which forbids win rate as a gate); produced factors never entered `port_strategy.py`; v27 came from the 22 15m features + validation selection + LightGBM meta-label; the project's `credal_review.py` rejected all 62 candidate factors on 15m OHLCV; bottleneck is data and cost execution, not factor ideation.
+- **Kaggle**: kept, not essential (cloud execution / reproduction: r2/r3/e2e kernels ran; private dataset ~32MB; outputs sha256).
+- **NautilusTrader**: must keep (contract mandatory; parity / e2e / demo3 live on VPS).
+- Disk cleanup executed in WSL: `/opt/alphagpt` 5.5G removed, `/opt/AlphaGPT` 5.5M removed, `/opt/qlib_test` and `~/.qlib` and `C:/Users/da/.qlib` removed, WSL pip+uv caches ~2.4G cleared, `/opt/rdagent` venv trimmed by removing qlib/torch/catboost (3.8G -> ~2.7G).
+
+| tool | status | note |
+|---|---|---|
+| qlib | discard | not used / not installed per contract |
+| AlphaGPT | discard | installed but never run; Postgres/Birdeye/Solana RPC deps |
+| Credal Transformer (model) | discard | keep `credal_review.py` executable audit |
+| RD-Agent | downgrade | optional offline candidate generator only |
+| Kaggle | keep | cloud execution / reproduction, not essential |
+| NautilusTrader | keep | contract mandatory; parity / e2e / demo3 live on VPS |
+
+VPS component status synced in `/opt/smc-auto/components_status.json` (local copy `W:/tmpSMC_BYBIT_GROK_AUTOresearch/components_status.json`).

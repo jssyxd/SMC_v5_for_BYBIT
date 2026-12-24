@@ -316,3 +316,9 @@ Demo and human approval required).
   (token value only in `/opt/smc-v5-live/.env`).
 - Provenance: `/opt/smc-v5-src/PROVENANCE.json` records the commit and sha256 of
   deployed files (the VPS has no git metadata).
+
+### Tooling decision 2026-12-24
+
+See `docs/QUANT_STACK.md` section "2026-12-24 tooling decision (final)" for the full record. Statuses: qlib discarded; AlphaGPT discarded; Credal Transformer model discarded (keep `credal_review.py` audit); RD-Agent downgraded to optional offline candidate generator; Kaggle kept (non-essential, cloud execution / reproduction); NautilusTrader kept (contract mandatory, parity / e2e / demo3 live on VPS).
+
+VPS component status sync: `/opt/smc-auto/components_status.json` updated (tool notes + top-level `decisions["2026-12-24"]`) and copied to `W:/tmpSMC_BYBIT_GROK_AUTOresearch/components_status.json`.
