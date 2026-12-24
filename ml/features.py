@@ -508,7 +508,15 @@ def load_panel(
 
     frames = data.load_all_features(use_cache=True)
     frames = {s: frames[s] for s in syms}
-    htf = {"1h": data.load_higher_tf("1h"), "4h": data.load_higher_tf("4h")}
+    # Higher timeframes are optional: a data snapshot that only carries 15m
+    # (e.g. the Kaggle dataset) must still build a panel, with the HTF
+    # features zero-filled instead of failing the whole run.
+    htf: dict[str, dict] = {}
+    for tf in ("1h", "4h"):
+        try:
+            htf[tf] = data.load_higher_tf(tf)
+        except (FileNotFoundError, OSError, ValueError):
+            htf[tf] = {}
     funding = _load_funding(funding_root, syms)
 
     source_hashes: dict[str, dict] = {"15m": {}, "funding": {}}

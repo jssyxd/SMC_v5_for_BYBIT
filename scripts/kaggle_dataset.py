@@ -277,10 +277,11 @@ def main() -> int:
             "dry_run": args.dry_run,
         }, indent=2))
     elif args.cmd == "create":
-        return _kaggle(["datasets", "create", "-p", args.dir], dry_run=args.dry_run)
+        return _kaggle(["datasets", "create", "-p", str(Path(args.dir).resolve()),
+                        "-t", "-r", "zip"], dry_run=args.dry_run)
     elif args.cmd == "version":
-        return _kaggle(["datasets", "version", "-p", args.dir, "-m", args.message],
-                       dry_run=args.dry_run)
+        return _kaggle(["datasets", "version", "-p", str(Path(args.dir).resolve()),
+                        "-m", args.message, "-t", "-r", "zip"], dry_run=args.dry_run)
     elif args.cmd == "status":
         return _kaggle(["datasets", "status", args.dataset], dry_run=args.dry_run)
     return 0

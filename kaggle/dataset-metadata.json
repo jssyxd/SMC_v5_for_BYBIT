@@ -1,12 +1,8 @@
 {
   "id": "opclown1/smc-e2e-ml",
-  "title": "SMC E2E ML dataset (Bybit perpetuals 15m + funding + code)",
-  "subtitle": "BTC/ETH/BNB USDT perps 15m klines + 8h funding + E2E research code (no secrets)",
+  "title": "SMC E2E ML dataset (Bybit perps 15m + funding)",
+  "subtitle": "BTC/ETH/BNB USDT perps 15m klines + 8h funding + E2E code (no secrets)",
   "description": "Governed Bybit USDT-linear perpetual 15m klines for BTCUSDT, ETHUSDT and BNBUSDT, the corresponding 8h funding-rate lake, and the SMC E2E v1 research code (ml/, bybit_lab/smc/, autoresearch/). No API keys, no secrets, no holdout. Intended for offline CPU/GPU kernel training of the E2E direct-signal policy.",
   "keywords": ["bybit", "perpetuals", "crypto", "funding", "smc", "machine-learning"],
-  "resources": [
-    {"path": "parquet", "description": "klines and funding parquet"},
-    {"path": "code", "description": "research code"}
-  ],
   "licenses": [{"name": "CC0-1.0"}]
 }
