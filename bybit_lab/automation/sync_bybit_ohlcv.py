@@ -136,14 +136,17 @@ def atomic_write_parquet(df: pd.DataFrame, path: Path) -> None:
 def kaggle_publish(root: Path, dataset_id: str, create: bool) -> None:
     metadata_path = root / "dataset-metadata.json"
     if not metadata_path.exists():
-        owner, slug = dataset_id.split("/", 1)
-        metadata = {
-            "title": "SMC Bybit Linear Perpetual 15m OHLCV",
-            "id": f"{owner}/{slug}",
-            "licenses": [{"name": "other"}],
-            "keywords": ["cryptocurrency", "ohlcv", "bybit", "15m"],
-        }
-        metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+        raise FileNotFoundError(
+            f"{metadata_path} is required. Initialize the Kaggle Dataset folder with "
+            "'kaggle datasets init -p <folder>' and review its license metadata first."
+        )
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    if metadata.get("id") != dataset_id:
+        raise ValueError(
+            f"Kaggle metadata id {metadata.get('id')!r} does not match {dataset_id!r}"
+        )
+    if not metadata.get("licenses"):
+        raise ValueError("Kaggle dataset metadata must declare a license; do not guess one.")
     if create:
         cmd = ["kaggle", "datasets", "create", "-p", str(root), "-t", "-r", "skip"]
     else:
@@ -173,7 +176,7 @@ def main() -> int:
     if args.publish_kaggle and not args.kaggle_dataset:
         parser.error("--publish-kaggle requires --kaggle-dataset or KAGGLE_DATASET_ID")
     args.root.mkdir(parents=True, exist_ok=True)
-    lock = args.root / ".bybit_sync.lock"
+    # Keep the lock outside the Kaggle upload folder so it is never published.\n    lock = args.root.parent / f".{args.root.name}.bybit_sync.lock"
     try:
         fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError:
