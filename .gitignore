@@ -13,3 +13,7 @@ artifacts/
 *.csv
 *.jsonl
 .DS_Store
+
+# generated diagrams (research agent artifacts)
+diagram.svg
+mermaid-diagram.png
