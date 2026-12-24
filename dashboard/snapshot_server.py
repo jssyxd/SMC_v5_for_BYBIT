@@ -979,9 +979,11 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _authorized(self, parsed) -> bool:
+        if os.environ.get("SNAPSHOT_ALLOW_UNAUTH", "").strip().lower() in (
+                "1", "true", "yes", "on"):
+            return True
         if not TOKEN:
-            return os.environ.get("SNAPSHOT_ALLOW_UNAUTH", "").strip().lower() in (
-                "1", "true", "yes", "on")
+            return False
         auth = self.headers.get("Authorization", "")
         if hmac.compare_digest(auth, f"Bearer {TOKEN}"):
             return True

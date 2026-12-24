@@ -581,7 +581,9 @@
     const rd = today.rd_agent || {};
     const ra = today.research_agent || {};
     const status = today.status || "-";
-    const statusCls = status === "COMPLETE" ? "up" : status === "RUNNING" ? "warn" : status === "-" ? "muted" : "down";
+    const statusCls = status === "COMPLETE" ? "up"
+      : (status === "RUNNING" || status === "NO_CHANGE") ? "warn"
+      : status === "-" ? "muted" : "down";
     const verdict = today.verdict || "-";
     const verdictCls = verdict === "PASS" ? "up" : verdict === "-" ? "muted" : "down";
     const gc = today.gate_checks || {};
@@ -612,11 +614,11 @@
     }).join("");
     const hypRows = hypotheses.map((h, i) => {
       const item = h && typeof h === "object" ? h : { value: h };
-      const narrative = item.expected_mechanism || item.rationale || item.description || item.hypothesis || "-";
+      const narrative = item.expected_mechanism || item.rationale || item.description || item.hypothesis || item.change || "-";
       const detail = item.validation ?? item.metrics ?? item;
       return `<tr>
         <td><b>${esc(item.id ?? "H" + (i + 1))}</b></td>
-        <td>${esc(item.family || "-")}</td>
+        <td>${esc(item.family || item.dimension || "-")}</td>
         <td class="left">${esc(narrative)}</td>
         <td>${esc(item.decision || item.status || "-")}</td>
         <td class="left muted">${esc(fmtJson(detail))}</td>
@@ -675,7 +677,7 @@
         <div class="sec-head"><h2>LCB 检查（Gate Report）</h2><span class="count">${today.lcb_rounds ?? checks.length} rounds · ${lcbPassed}/${checks.length} passed</span></div>
         <div class="table-wrap"><table>
           <thead><tr><th>Check</th><th>Value</th><th>Threshold</th><th>Result</th></tr></thead>
-          <tbody>${lcbRows || '<tr><td colspan="4" class="empty">今日暂无 LCB 检查（gate_report 尚未生成）</td></tr>'}</tbody>
+          <tbody>${lcbRows || `<tr><td colspan="4" class="empty">${status === "NO_CHANGE" ? "NO_CHANGE：无候选，未进入 Gatekeeper / LCB 检查" : "今日暂无 LCB 检查（gate_report 尚未生成）"}</td></tr>`}</tbody>
         </table></div>
       </div>
       <div class="panel">

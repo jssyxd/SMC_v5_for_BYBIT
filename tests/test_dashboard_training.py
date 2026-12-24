@@ -312,6 +312,23 @@ def test_empty_token_allowed_only_with_explicit_optin(monkeypatch, state):
         server.shutdown()
         server.server_close()
 
+def test_allow_unauth_optin_opens_access_even_when_token_is_set(monkeypatch, state):
+    root, components = state
+    monkeypatch.setenv("SMC_AUTO_STATE", str(root))
+    monkeypatch.setenv("SMC_AUTO_COMPONENTS", str(components))
+    monkeypatch.setenv("SNAPSHOT_ALLOW_UNAUTH", "1")
+    monkeypatch.setattr(sv, "TOKEN", "secret-token")
+    server = sv.make_server("127.0.0.1", 0)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        code, body = _get(port, "/training")
+        assert code == 200 and body["date"] == "2026-12-24"
+    finally:
+        server.shutdown()
+        server.server_close()
+
 
 def test_missing_state_is_surfaced_in_state_errors(tmp_path):
     empty = tmp_path / "empty-state"

@@ -169,6 +169,14 @@ convention). Log: `/opt/smc-v5-data/stage_run.log`.
   `omp -p 'Reply with exactly: OMP_OK' --model deepseek/deepseek-v4-flash --no-tools < /dev/null`
   returns OMP_OK on the VPS. In non-tty shells `omp -p` waits on stdin unless stdin is
   redirected from `/dev/null`.
+- Daily timer unit `/etc/systemd/system/smc-auto-daily.service` includes
+  `Environment=PATH=/root/.bun/bin:...` so `omp` resolves under systemd, and the
+  deployed `research.yaml` sets `agent_run_as: "smc-research"` (its HOME has the
+  copied model profile) for research/evaluation view isolation.
+- A `NO_CHANGE` research outcome is a normal terminal cycle result
+  (ledger status `NO_CHANGE`, CLI exit 0): registered hypotheses are recorded as
+  trials, the active registry is untouched, and no gate report is expected
+  because no candidate was produced.
 
 ### Governed Bybit data lake (`/opt/smc-v5-data`)
 
@@ -292,17 +300,20 @@ Demo and human approval required).
   484 MB tmpfs and fills up (`TMPDIR=/var/tmp/pip-tmp`).
 - Layout: `/opt/smc-v5-src/{live,dashboard,deploy,...}`; `/opt/smc-v5-live/.env`
   (chmod 600: demo3 keys, BYBIT_DEMO=1, BYBIT_BASE_URL=https://api-demo.bybit.com,
-  SMC_LOG_DIR, SNAPSHOT_TOKEN). Every non-`/health` endpoint requires the token
-  (Bearer header or `?token=`); an empty token now denies by default, the old
-  behaviour needs an explicit SNAPSHOT_ALLOW_UNAUTH=1.
+  SMC_LOG_DIR, SNAPSHOT_TOKEN, optional SNAPSHOT_ALLOW_UNAUTH).
+  Set `SNAPSHOT_ALLOW_UNAUTH=1` to expose the read-only dashboard/API without a
+  token; the public E2E URL is `http://168.93.224.251/smc/#overview`. Without that
+  explicit opt-in, every non-`/health` endpoint requires `SNAPSHOT_TOKEN` via
+  Bearer header or `?token=`.
 - Units: `/etc/systemd/system/smc-v5-live.service`, `smc-v5-snapshot.service`;
   nginx site `/etc/nginx/sites-available/smc-v5.conf` serves `/smc/` from
   `/opt/smc-v5-src/dashboard` and proxies `/smc-api/` to 127.0.0.1:8787.
 - Verified: `--selftest` ok (nautilus 1.221.0, 3 symbols BTC/ETH/BNB, node built);
   `--once` demo wallet 5,043.09 USDT, 3 symbols ready 300 bars; live node:
-  Execution state reconciled, TradingNode RUNNING, strategy RUNNING; `/health` 200,
-  `/status` 401 without token and 200 with Bearer token (DEMO, equity ~5,037 USDT,
-  0 positions/orders).
+  Execution state reconciled, TradingNode RUNNING, strategy RUNNING; `/health` 200.
+  With `SNAPSHOT_ALLOW_UNAUTH=1`, `/status`, `/runtime`, `/daily`, `/training` return
+  200 without a token (DEMO, equity ~5,037 USDT, 0 positions/orders); with the
+  opt-in off, non-health endpoints return 401 unless the Bearer token is supplied.
 - Compatibility patch: `patch_bybit_order_history_smpgroup()` coerces Bybit demo
   order-history smpGroup strings to int (Nautilus 1.221 decode error on
   `/v5/order/history` during startup reconciliation).
@@ -312,13 +323,19 @@ Demo and human approval required).
   current/historical params, version labels V<YYYYMMDD>[-N] (e.g. V20261224).
   Verdict follows the gate-report checks: a failed check forces REJECT and sets
   verdict_conflict if the ledger said PASS; state errors surface in state_errors.
-- Open the dashboard with the token: `http://168.93.224.251/smc/?token=<SNAPSHOT_TOKEN>`
-  (token value only in `/opt/smc-v5-live/.env`).
+- Public E2E URL: `http://168.93.224.251/smc/#overview` (no token needed when
+  `SNAPSHOT_ALLOW_UNAUTH=1`). For private mode without the opt-in, open
+  `http://168.93.224.251/smc/?token=<SNAPSHOT_TOKEN>` once (token value only in
+  `/opt/smc-v5-live/.env`; the page stores it in localStorage).
 - Provenance: `/opt/smc-v5-src/PROVENANCE.json` records the commit and sha256 of
   deployed files (the VPS has no git metadata).
 
 ### Tooling decision 2026-12-24
 
 See `docs/QUANT_STACK.md` section "2026-12-24 tooling decision (final)" for the full record. Statuses: qlib discarded; AlphaGPT discarded; Credal Transformer model discarded (keep `credal_review.py` audit); RD-Agent downgraded to optional offline candidate generator; Kaggle kept (non-essential, cloud execution / reproduction); NautilusTrader kept (contract mandatory, parity / e2e / demo3 live on VPS).
+RD-Agent is installed for optional offline use in `/opt/rdagent-venv`
+(`rdagent 1.0.0`, CLI `/usr/local/bin/rdagent`, source `/opt/RD-Agent`);
+the daily omp cycle remains the only research loop and does not invoke it
+(`used_in_cycle=false`).
 
 VPS component status sync: `/opt/smc-auto/components_status.json` updated (tool notes + top-level `decisions["2026-12-24"]`) and copied to `W:/tmpSMC_BYBIT_GROK_AUTOresearch/components_status.json`.
